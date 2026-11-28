@@ -11,6 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../moderacao/disparo.php';
 
 $email = $_SESSION['user'];
 
@@ -48,11 +49,12 @@ try {
 
     // 1. Inserir o artigo
     $stmtArtigo = $pdo->prepare("
-        INSERT INTO artigo (id_topic, titulo, conteudo, avaliacao_adm)
-        VALUES (:topicId, :titulo, :conteudo, 'Em Analise')
+        INSERT INTO artigo (id_topic, autor_email, titulo, conteudo, avaliacao_adm)
+        VALUES (:topicId, :autor, :titulo, :conteudo, 'Em Analise')
     ");
     $stmtArtigo->execute([
         'topicId' => $topicId,
+        'autor' => $email,
         'titulo' => $titulo,
         'conteudo' => $conteudo
     ]);
@@ -122,8 +124,16 @@ try {
         }
     }
 
+    // Entra na fila da pré-moderação na MESMA transação da criação
+    (new ServicoModeracao($pdo))->enfileirarNovo('artigo', (int) $idArtigo);
+
     $pdo->commit();
-    echo json_encode(['success' => true]);
+
+    // Responde já e analisa com a IA em seguida (o usuário não espera a análise)
+    responderJsonEModerar(200, [
+        'success' => true,
+        'message' => 'Artigo enviado! Ele passará por uma verificação automática e depois pela revisão de um administrador antes de ser publicado.',
+    ], 'artigo', (int) $idArtigo);
 
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) {

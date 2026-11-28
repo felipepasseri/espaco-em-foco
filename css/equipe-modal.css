@@ -1,0 +1,467 @@
+/* =========================================================================
+   SEÇÃO DA EQUIPE — cards interativos, modal do integrante e prévia de perfil
+   (complementa css/team.css)
+   ========================================================================= */
+
+/* Cards (agora são <button>) */
+.team #team-content .team-card {
+    position: relative;
+    padding: 0;
+    border: 2px solid transparent;
+    color: var(--text-primary-color);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, filter 0.35s ease;
+}
+
+.team #team-content .team-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(4, 0, 31, 0) 45%, rgba(4, 0, 31, 0.55) 100%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+
+.team #team-content .team-card:hover,
+.team #team-content .team-card:focus-visible {
+    transform: translateY(-6px) scale(1.025);
+    filter: brightness(1.08) saturate(1.05);
+    border-color: rgba(0, 229, 255, 0.65);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 26px rgba(85, 43, 226, 0.45);
+    outline: none;
+}
+
+.team #team-content .team-card:hover::before,
+.team #team-content .team-card:focus-visible::before {
+    opacity: 1;
+}
+
+.team #team-content .team-card h2 {
+    position: relative;
+    margin: 0;
+}
+
+.team-card-dica {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: rgba(4, 0, 31, 0.75);
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+
+.team-card-dica svg,
+.equipe-modal svg,
+.perfil-preview svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.team-card:hover .team-card-dica,
+.team-card:focus-visible .team-card-dica {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Telas de toque: indica que o card é clicável sem depender do hover */
+@media (hover: none) {
+    .team-card-dica {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Modal do integrante */
+.equipe-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    background: rgba(4, 2, 15, 0.82);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.equipe-modal-overlay[hidden] {
+    display: none;
+}
+
+.equipe-modal-overlay.is-aberto {
+    opacity: 1;
+}
+
+.equipe-modal {
+    position: relative;
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    text-align: left;
+    color: var(--text-primary-color);
+    background: radial-gradient(circle at 50% 0%, #170d3d 0%, #0b0722 75%);
+    border: 1px solid rgba(85, 43, 226, 0.45);
+    border-radius: 20px;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 30px rgba(85, 43, 226, 0.25);
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.25s ease;
+    overflow-wrap: anywhere;
+}
+
+.equipe-modal-overlay.is-aberto .equipe-modal {
+    transform: translateY(0) scale(1);
+}
+
+.equipe-modal-fechar {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(4, 0, 31, 0.6);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    z-index: 2;
+}
+
+.equipe-modal-fechar:hover,
+.equipe-modal-fechar:focus-visible {
+    background: rgba(85, 43, 226, 0.5);
+    border-color: #00e5ff;
+    outline: none;
+}
+
+.equipe-modal-topo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 28px 28px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.equipe-modal-foto {
+    width: 110px;
+    height: 110px;
+    flex-shrink: 0;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 18px;
+    border: 2px solid rgba(0, 229, 255, 0.5);
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+}
+
+.equipe-modal-identidade h2 {
+    font-size: 1.5rem;
+    font-weight: var(--title-weight);
+    line-height: 1.3;
+    padding-right: 36px;
+}
+
+.equipe-modal-cargo {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: #00e5ff;
+}
+
+.equipe-modal-cargo.is-placeholder,
+.equipe-placeholder {
+    color: #a09bba;
+    font-style: italic;
+}
+
+.equipe-modal-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 28px 28px;
+}
+
+/* A regra global "section { margin-bottom: 96px }" (global.css) não se aplica dentro do modal */
+.equipe-modal section {
+    margin: 0;
+}
+
+.equipe-secao h3 {
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #a09bba;
+}
+
+.equipe-texto {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #c9c3e2;
+}
+
+.equipe-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 18px;
+    list-style: disc;
+    color: #c9c3e2;
+    font-size: 0.95rem;
+}
+
+.equipe-lista .equipe-placeholder {
+    list-style: none;
+    margin-left: -18px;
+}
+
+.equipe-chips,
+.equipe-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.equipe-chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    background: rgba(85, 43, 226, 0.2);
+    border: 1px solid rgba(85, 43, 226, 0.45);
+}
+
+.equipe-link,
+.perfil-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: #00e5ff;
+    text-decoration: none;
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.equipe-link:hover,
+.equipe-link:focus-visible,
+.perfil-chip:hover,
+.perfil-chip:focus-visible,
+.perfil-chip[aria-expanded="true"] {
+    background: rgba(0, 229, 255, 0.16);
+    border-color: #00e5ff;
+    outline: none;
+}
+
+.perfil-chip-dica {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #a09bba;
+}
+
+/* Prévia flutuante do perfil */
+.perfil-preview {
+    position: fixed;
+    z-index: 5100;
+    width: 300px;
+    padding: 16px;
+    text-align: left;
+    color: #fff;
+    background: #0b0722;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-radius: 16px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8), 0 0 20px rgba(85, 43, 226, 0.3);
+    animation: perfilPreviewEntrada 0.18s ease-out;
+    overflow-wrap: anywhere;
+}
+
+.perfil-preview[hidden] {
+    display: none;
+}
+
+/* Mobile: folha fixa na parte inferior da tela */
+.perfil-preview.is-folha {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+}
+
+@keyframes perfilPreviewEntrada {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.perfil-preview-topo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.perfil-preview-foto {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(0, 229, 255, 0.5);
+}
+
+.perfil-preview-nomes {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.perfil-preview-nome {
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.perfil-preview-usuario {
+    font-size: 0.85rem;
+    color: #a09bba;
+}
+
+.perfil-preview-bio {
+    margin: 12px 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #c9c3e2;
+}
+
+.perfil-preview-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.perfil-preview-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 2px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    text-align: center;
+    min-width: 0;
+}
+
+.perfil-preview-stat strong {
+    font-size: 0.85rem;
+    color: #00e5ff;
+}
+
+.perfil-preview-stat span {
+    font-size: 0.68rem;
+    color: #a09bba;
+}
+
+.perfil-preview-botao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(135deg, #552be2 0%, #00a3cc 100%);
+    transition: box-shadow 0.2s ease;
+}
+
+.perfil-preview-botao:hover,
+.perfil-preview-botao:focus-visible {
+    box-shadow: 0 6px 18px rgba(0, 229, 255, 0.35);
+    outline: none;
+}
+
+.perfil-preview-estado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88rem;
+    color: #c9c3e2;
+}
+
+.perfil-preview-erro {
+    color: #ff6b8e;
+}
+
+.perfil-preview-spinner {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 229, 255, 0.25);
+    border-top-color: #00e5ff;
+    animation: perfilPreviewGirar 0.8s linear infinite;
+}
+
+@keyframes perfilPreviewGirar {
+    to { transform: rotate(360deg); }
+}
+
+@media screen and (max-width: 560px) {
+    .equipe-modal-topo {
+        flex-direction: column;
+        text-align: center;
+        padding: 26px 20px 18px;
+    }
+
+    .equipe-modal-identidade h2 {
+        padding-right: 0;
+    }
+
+    .equipe-modal-corpo {
+        padding: 18px 20px 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .team #team-content .team-card,
+    .team-card-dica,
+    .equipe-modal,
+    .equipe-modal-overlay,
+    .perfil-preview {
+        transition: none;
+        animation: none;
+    }
+}

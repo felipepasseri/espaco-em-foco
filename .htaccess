@@ -18,6 +18,19 @@
     Deny from all
 </Files>
 
+<Files "ia_config.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<FilesMatch "^composer\.(json|lock)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Dependências do Composer (SDK da IA) nunca são servidas diretamente
+RedirectMatch 403 (?i)/vendor/
+
 <FilesMatch "^\.">
     Order allow,deny
     Deny from all

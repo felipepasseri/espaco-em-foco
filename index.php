@@ -22,6 +22,7 @@ if (isset($_SESSION['user'])) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="style.css" />
+  <script src="scripts/selo-admin.js" defer></script>
   <script src="scripts/index.js" type="module" defer></script>
   <script src="scripts/apiCards.js" defer></script>
   <title>Espaço em Foco</title>
@@ -143,32 +144,76 @@ if (isset($_SESSION['user'])) {
     <section class="team fade-in">
       <h1>Conheça nossa equipe</h1>
       <h4>Somos alunos da Etec</h4>
+      <?php $equipe = require __DIR__ . '/equipe-dados.php'; ?>
       <div id="team-content">
-        <div id="caua">
-          <div class="img caua fade-in">
-            <h2>Cauã Costa de Camargo</h2>
+        <?php foreach ($equipe as $membro): ?>
+          <div id="<?= htmlspecialchars($membro['id']) ?>">
+            <button type="button" class="img team-card <?= htmlspecialchars($membro['id']) ?> fade-in"
+              data-membro="<?= htmlspecialchars($membro['id']) ?>"
+              aria-haspopup="dialog"
+              aria-label="Ver informações sobre <?= htmlspecialchars($membro['nome']) ?>">
+              <span class="team-card-dica" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 16v-4 M12 8h.01" /></svg>
+                Ver detalhes
+              </span>
+              <h2><?= htmlspecialchars($membro['nome']) ?></h2>
+            </button>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <!-- Dados dos integrantes para o modal (fonte: equipe-dados.php) -->
+      <script type="application/json" id="equipe-dados"><?= json_encode($equipe, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+    </section>
+
+    <!-- =========================================
+         MODAL REUTILIZÁVEL — INTEGRANTE DA EQUIPE
+    ========================================= -->
+    <div id="equipe-modal" class="equipe-modal-overlay" hidden>
+      <div class="equipe-modal" role="dialog" aria-modal="true" aria-labelledby="equipe-modal-nome">
+        <button type="button" class="equipe-modal-fechar" data-fechar-equipe aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6L6 18 M6 6l12 12" /></svg>
+        </button>
+
+        <div class="equipe-modal-topo">
+          <img id="equipe-modal-foto" class="equipe-modal-foto" src="" alt="" />
+          <div class="equipe-modal-identidade">
+            <h2 id="equipe-modal-nome"></h2>
+            <span id="equipe-modal-cargo" class="equipe-modal-cargo"></span>
           </div>
         </div>
 
-        <div id="felipe">
-          <div class="img felipe fade-in">
-            <h2>Felipe Passeri Reis</h2>
-          </div>
-        </div>
+        <div class="equipe-modal-corpo">
+          <section class="equipe-secao">
+            <h3>Biografia</h3>
+            <p id="equipe-modal-bio" class="equipe-texto"></p>
+          </section>
 
-        <div id="lucas">
-          <div class="img lucas fade-in">
-            <h2>Lucas Guidetti Gonzalez</h2>
-          </div>
-        </div>
+          <section class="equipe-secao">
+            <h3>Principais contribuições</h3>
+            <ul id="equipe-modal-contribuicoes" class="equipe-lista"></ul>
+          </section>
 
-        <div id="guilherme">
-          <div class="img guilherme fade-in">
-            <h2>Guilherme Moura Gmeiner</h2>
-          </div>
+          <section class="equipe-secao">
+            <h3>Tecnologias e áreas de atuação</h3>
+            <div id="equipe-modal-tecnologias" class="equipe-chips"></div>
+          </section>
+
+          <section class="equipe-secao">
+            <h3>Links</h3>
+            <div id="equipe-modal-links" class="equipe-links"></div>
+          </section>
+
+          <section class="equipe-secao">
+            <h3>Perfil na plataforma</h3>
+            <div id="equipe-modal-perfil"></div>
+          </section>
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- Cartão flutuante de prévia do perfil (hover no desktop, toque no mobile) -->
+    <div id="perfil-preview" class="perfil-preview" role="dialog" aria-label="Prévia do perfil" hidden></div>
 
     <section class="pre-footer fade-in">
       <div class="pre-footer-img">

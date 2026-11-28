@@ -82,7 +82,7 @@ if ($linkInvalido) {
             <div class="verification-card">
                 
                 <?php if ($linkExpirado): ?>
-                    <div class="icon-symbol">⏳</div>
+                    <div class="icon-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 6v6l4 2"/></svg></div>
                     <h2 class="text-danger">Link Expirado</h2>
                     <p>
                         O seu link de verificação expirou após os 20 minutos de limite de segurança.<br>
@@ -94,7 +94,7 @@ if ($linkInvalido) {
                     <div id="resendFeedback" class="feedback-msg"></div>
                     
                 <?php else: ?>
-                    <div class="icon-symbol">✅</div>
+                    <div class="icon-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1 M22 4L12 14l-3-3"/></svg></div>
                     <h2 class="text-success">Tudo certo!</h2>
                     <p>
                         O seu e-mail foi verificado com sucesso. Vamos configurar seu perfil no Espaço em Foco!

@@ -9,10 +9,8 @@ require_once __DIR__ . '/../config.php';
 require_once 'user-functions.php';
 require_once 'calcularXp.php';
 
+// Administradores também acessam a área comum (ver home-user.php)
 $userroles = verificarUsuario($_SESSION['user']);
-if ($userroles['codTypeRoles'] == 1) {
-  header("Location: ../admScreen/home-adm.php");
-}
 
 $targetUsername = $_GET['user'] ?? null;
 if (!$targetUsername) {
@@ -37,6 +35,7 @@ try {
   // Dados do usuário alvo (pelo nomeDeUsuario, nunca usa email no client)
   $stmtTarget = $pdo->prepare("
     SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil, u.bannerPerfil,
+           " . sqlEhAdmin('u.email') . " AS is_admin,
            COALESCE(ul.userlevel, 1) as userlevel,
            COALESCE(up.userpoints, 0) as userpoints,
            (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,
@@ -140,6 +139,8 @@ try {
   <meta name="description" content="Perfil de <?= htmlspecialchars($target['nome'] . ' ' . $target['sobrenome']) ?> no Espaço em Foco" />
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../css/profile.css" />
+  <script src="../scripts/selo-admin.js" defer></script>
+  <script src="../scripts/enviar-denuncia.js" defer></script>
   <script src="../scripts/profile.js" defer></script>
 </head>
 
@@ -170,7 +171,7 @@ try {
             <img src="../<?= htmlspecialchars($fotoPerfil) ?>" alt="Foto de Perfil" />
           </div>
           <div class="profile-hero-info">
-            <h1 class="profile-hero-name"><?= htmlspecialchars($target['nome'] . ' ' . $target['sobrenome']) ?></h1>
+            <h1 class="profile-hero-name nome-com-selo"><?= htmlspecialchars($target['nome'] . ' ' . $target['sobrenome']) ?><?= !empty($target['is_admin']) ? seloAdminHtml('lg') : '' ?></h1>
             <span class="profile-hero-handle">@<?= htmlspecialchars($target['nomeDeUsuario']) ?></span>
           </div>
         </div>
@@ -396,7 +397,9 @@ try {
             </select>
 
             <label class="report-label">Descrição</label>
-            <textarea name="motivo" class="report-textarea" placeholder="Descreva o motivo da denúncia..." required></textarea>
+            <textarea name="motivo" class="report-textarea" placeholder="Descreva o motivo da denúncia..." maxlength="400" required></textarea>
+
+            <div class="report-feedback hidden" role="status" aria-live="polite"></div>
 
             <button type="submit" class="btn-action btn-seguir report-submit-btn">Enviar Denúncia</button>
           </form>
@@ -412,7 +415,7 @@ try {
         <div class="hc-profile-info">
           <img id="hc-avatar" src="" alt="Avatar">
           <div class="hc-names">
-            <span id="hc-username"></span>
+            <span class="nome-com-selo"><span id="hc-username"></span><span id="hc-admin-badge" hidden></span></span>
             <span id="hc-fullname"></span>
           </div>
         </div>

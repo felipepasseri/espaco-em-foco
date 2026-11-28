@@ -30,7 +30,7 @@ $erroEmail = isset($_GET['erro_email']) && $_GET['erro_email'] == '1';
     <main class="login-main">
         <section class="verification-section">
             <div class="verification-card">
-                <div class="icon-symbol">📧</div>
+                <div class="icon-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6"/></svg></div>
                 <h2>Verifique seu E-mail</h2>
 
                 <?php if ($erroEmail): ?>

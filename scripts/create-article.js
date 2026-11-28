@@ -391,7 +391,7 @@
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Artigo enviado com sucesso! Ele será avaliado por nossa equipe e, se aprovado, ficará disponível.');
+                alert(data.message || 'Artigo enviado! Ele passará por uma verificação automática e pela revisão de um administrador antes de ser publicado.');
                 window.location.href = 'community.php';
             } else {
                 alert('Falha ao salvar: ' + (data.error || 'Erro desconhecido.'));

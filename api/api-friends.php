@@ -11,6 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
 
 $email = $_SESSION['user'];
 $showAll = isset($_GET['all']); // Se true, mostra todos. Senão mostra apenas alguns.
@@ -22,7 +23,7 @@ try {
     $limit = $showAll ? 100 : 8;
 
     $stmt = $pdo->prepare("
-        SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil,
+        SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil, " . sqlEhAdmin('u.email') . " AS is_admin,
                COALESCE(ul.userlevel, 1) as userlevel,
                COALESCE(up.userpoints, 0) as userpoints,
                (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,

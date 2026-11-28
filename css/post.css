@@ -442,6 +442,13 @@
 .report-textarea { width: 100%; min-height: 100px; padding: 12px 14px; background: #17113a; border: 1px solid #2a2254; border-radius: 8px; color: #fff; font-size: 13px; font-family: "Poppins", sans-serif; resize: vertical; outline: none; }
 .report-textarea:focus { border-color: #6236ff; }
 .report-submit-btn { width: 100%; margin-top: 16px; padding: 12px; font-size: 14px; text-align: center; }
+.report-submit-btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* Feedback de envio da denúncia (compartilhado por post.php e profile.php) */
+.report-feedback { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.report-feedback.hidden { display: none; }
+.report-feedback.is-sucesso { background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.4); color: #00e5ff; }
+.report-feedback.is-erro { background: rgba(255, 51, 102, 0.1); border: 1px solid rgba(255, 51, 102, 0.4); color: #ff6b8e; }
 
 /* =========================================
    RESPONSIVIDADE

@@ -1,0 +1,4 @@
+# Módulo interno: nenhum arquivo desta pasta é acessível pela web.
+# O worker roda apenas por CLI (cron).
+Order allow,deny
+Deny from all

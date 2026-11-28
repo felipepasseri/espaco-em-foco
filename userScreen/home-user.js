@@ -84,7 +84,7 @@ const modal = document.getElementById('follow-modal');
                 <div class="user-list-names">
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <span class="user-list-username hover-trigger" 
-                          data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
+                          data-admin="${SeloAdmin.ehAdmin(user.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
                           data-name="${user.nome} ${user.sobrenome}" data-level="${user.userlevel ?? user.userLevel ?? 1}"
                           data-xp="${user.userpoints ?? user.userPoints ?? 0}" data-followers="${user.total_followers ?? 0}"
                           data-following="${user.total_following ?? 0}"
@@ -155,7 +155,7 @@ const modal = document.getElementById('follow-modal');
                 <div class="user-list-names">
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <span class="user-list-username hover-trigger" 
-                          data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
+                          data-admin="${SeloAdmin.ehAdmin(user.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
                           data-name="${user.nome} ${user.sobrenome}" data-level="${user.userlevel ?? user.userLevel ?? 1}"
                           data-xp="${user.userpoints ?? user.userPoints ?? 0}" data-followers="${user.total_followers ?? 0}"
                           data-following="${user.total_following ?? 0}"
@@ -549,6 +549,7 @@ const modal = document.getElementById('follow-modal');
             // Popula os dados
             document.getElementById('hc-avatar').src = trigger.dataset.avatar;
             document.getElementById('hc-username').innerText = trigger.dataset.user;
+            if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name;
             document.getElementById('hc-level').innerText = (trigger.dataset.level && trigger.dataset.level !== 'undefined') ? trigger.dataset.level : '1';
             document.getElementById('hc-xp').innerText = formatXP(trigger.dataset.xp);

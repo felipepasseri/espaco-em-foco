@@ -130,7 +130,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert('Postagem criada com sucesso! Ela será analisada por um administrador antes de ser publicada.');
+                    alert(data.message || 'Postagem enviada! Ela passará por uma verificação automática e pela revisão de um administrador antes de ser publicada.');
                     window.location.href = 'community.php';
                 } else {
                     alert('Erro: ' + (data.error || 'Tente novamente.'));

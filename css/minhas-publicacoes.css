@@ -1,0 +1,185 @@
+/* =========================================================================
+   MINHAS PUBLICAÇÕES (home-user.php) — situação da moderação de posts/artigos
+   ========================================================================= */
+.minhas-publicacoes {
+    max-width: 1200px;
+    margin: 0 auto 40px;
+    padding: 0 20px;
+}
+
+.mp-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mp-abas {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 25px;
+    background: rgba(11, 7, 34, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mp-aba {
+    padding: 6px 16px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background: transparent;
+    color: #a09bba;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mp-aba.is-ativa {
+    color: #00e5ff;
+    background: rgba(85, 43, 226, 0.4);
+    border-color: rgba(0, 229, 255, 0.4);
+}
+
+.mp-aba:focus-visible,
+.mp-link:focus-visible {
+    outline: 2px solid #00e5ff;
+    outline-offset: 2px;
+}
+
+.mp-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 12px;
+}
+
+.mp-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(15, 10, 35, 0.6);
+    border: 1px solid #231d45;
+    border-left: 3px solid #6b6687;
+    overflow-wrap: anywhere;
+}
+
+.mp-tom-ok { border-left-color: #00e5ff; }
+.mp-tom-pendente { border-left-color: #FFAE00; }
+.mp-tom-recusado { border-left-color: #ff3366; }
+
+.mp-item-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mp-item-titulo {
+    font-weight: 600;
+    color: #fff;
+    min-width: 0;
+}
+
+.mp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mp-chip svg,
+.mp-link svg,
+.mp-estado svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mp-chip-ok { color: #00e5ff; background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.35); }
+.mp-chip-pendente { color: #FFAE00; background: rgba(255, 174, 0, 0.12); border: 1px solid rgba(255, 174, 0, 0.35); }
+.mp-chip-recusado { color: #ff6b8e; background: rgba(255, 51, 102, 0.12); border: 1px solid rgba(255, 51, 102, 0.35); }
+
+.mp-item-meta {
+    font-size: 0.75rem;
+    color: #8a85a6;
+}
+
+.mp-item-msg {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #c9c3e2;
+}
+
+.mp-link {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #00e5ff;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.mp-link:hover {
+    text-decoration: underline;
+}
+
+.mp-estado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 26px 16px;
+    border-radius: 14px;
+    border: 1px dashed rgba(85, 43, 226, 0.35);
+    color: #a09bba;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.mp-estado-erro {
+    color: #ff6b8e;
+    border-color: rgba(255, 51, 102, 0.4);
+}
+
+.mp-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 229, 255, 0.25);
+    border-top-color: #00e5ff;
+    animation: mpGirar 0.8s linear infinite;
+}
+
+@keyframes mpGirar {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mp-spinner { animation: none; }
+}

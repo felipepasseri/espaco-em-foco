@@ -11,6 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
 
 $email = $_SESSION['user'];
 $method = $_SERVER['REQUEST_METHOD'];
@@ -39,7 +40,7 @@ try {
             // Busca respostas de um comentário específico
             $stmt = $pdo->prepare("
                 SELECT cp.id, cp.nome_usuario, cp.comentario, cp.likes, cp.created_at,
-                       u.fotoPerfil, u.nome, u.sobrenome,
+                       u.fotoPerfil, u.nome, u.sobrenome, " . sqlEhAdmin('u.email') . " AS is_admin,
                        COALESCE(ul.userlevel, 1) as userlevel,
                        COALESCE(up2.userpoints, 0) as userpoints,
                        (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,
@@ -63,7 +64,7 @@ try {
             // Busca comentários raíz (sem parent)
             $stmt = $pdo->prepare("
                 SELECT cp.id, cp.nome_usuario, cp.comentario, cp.likes, cp.created_at,
-                       u.fotoPerfil, u.nome, u.sobrenome,
+                       u.fotoPerfil, u.nome, u.sobrenome, " . sqlEhAdmin('u.email') . " AS is_admin,
                        COALESCE(ul.userlevel, 1) as userlevel,
                        COALESCE(up2.userpoints, 0) as userpoints,
                        (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,

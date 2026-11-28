@@ -9,11 +9,9 @@ require_once __DIR__ . '/../config.php';
 require_once 'user-functions.php';
 require_once 'calcularXp.php';
 
+// Administradores também podem usar a área comum ("Ver como usuário"),
+// mantendo suas permissões; o retorno ao painel fica no botão "Admin" do header.
 $userroles = verificarUsuario($_SESSION['user']);
-if ($userroles['codTypeRoles'] == 1) {
-  header("Location: ../admScreen/home-adm.php");
-  exit;
-}
 
 $pdo = getDB();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -74,6 +72,8 @@ try {
   <link rel="stylesheet" href="../style.css" />
   <script src="../scripts/index.js" type="module" defer></script>
   <script src="../scripts/apiCards.js" defer></script>
+  <script src="../scripts/selo-admin.js" defer></script>
+  <script src="../scripts/minhas-publicacoes.js" defer></script>
   <script src="home-user.js" defer></script>
 </head>
 
@@ -93,8 +93,8 @@ try {
             <img src="../<?= $userData['fotoPerfil'] ?>" alt="Foto de Perfil" class="avatar-img" />
           </div>
           <div class="profile-details">
-            <h1 class="user-name"><?php echo $userData['nome'] . " " . $userData['sobrenome']; ?></h1>
-            <span class="user-handle"><?php echo "@" . $userData['nomeDeUsuario'] ?></span>
+            <h1 class="user-name nome-com-selo"><?= htmlspecialchars($userData['nome'] . " " . $userData['sobrenome']) ?><?= ((int) ($userroles['codTypeRoles'] ?? 0) === 1) ? seloAdminHtml('lg') : '' ?></h1>
+            <span class="user-handle">@<?= htmlspecialchars($userData['nomeDeUsuario']) ?></span>
           </div>
           <div class="profile-stats">
             <div class="stat-item" id="btn-seguidores" style="cursor: pointer;">
@@ -234,6 +234,20 @@ try {
 
         </div>
       </div>
+    </section>
+
+    <!-- =========================================
+         MINHAS PUBLICAÇÕES (situação da moderação)
+    ========================================= -->
+    <section class="minhas-publicacoes" aria-labelledby="mp-titulo">
+      <div class="mp-cabecalho">
+        <h2 class="section-title" id="mp-titulo">Minhas publicações</h2>
+        <div class="mp-abas" role="tablist" aria-label="Tipo de publicação">
+          <button type="button" role="tab" class="mp-aba is-ativa" aria-selected="true" data-mp-aba="posts">Posts</button>
+          <button type="button" role="tab" class="mp-aba" aria-selected="false" data-mp-aba="artigos">Artigos</button>
+        </div>
+      </div>
+      <div id="mp-conteudo" class="mp-conteudo" aria-live="polite"></div>
     </section>
 
     <section class="explore-dashboard">
@@ -399,7 +413,7 @@ try {
         <div class="hc-profile-info">
           <img id="hc-avatar" src="" alt="Avatar">
           <div class="hc-names">
-            <span id="hc-username"></span>
+            <span class="nome-com-selo"><span id="hc-username"></span><span id="hc-admin-badge" hidden></span></span>
             <span id="hc-fullname"></span>
           </div>
         </div>

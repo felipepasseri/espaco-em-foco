@@ -115,7 +115,7 @@
                     <img src="${foto}" alt="Perfil" class="user-list-avatar">
                     <div class="user-list-names">
                         <span class="user-list-username hover-trigger"
-                              data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
+                              data-admin="${SeloAdmin.ehAdmin(user.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
                               data-name="${user.nome} ${user.sobrenome}" data-level="${user.userlevel ?? user.userLevel ?? 1}"
                               data-xp="${user.userpoints ?? user.userPoints ?? 0}" data-followers="${user.total_followers ?? 0}"
                               data-following="${user.total_following ?? 0}"
@@ -164,6 +164,7 @@
             clearTimeout(hoverTimeout);
             document.getElementById('hc-avatar').src = trigger.dataset.avatar;
             document.getElementById('hc-username').innerText = trigger.dataset.user;
+            if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name;
             document.getElementById('hc-level').innerText = (trigger.dataset.level && trigger.dataset.level !== 'undefined') ? trigger.dataset.level : '1';
             document.getElementById('hc-xp').innerText = formatXP(trigger.dataset.xp);
@@ -247,6 +248,7 @@
     // 6. DENÚNCIA
     // ==========================================
     document.getElementById('btn-denunciar')?.addEventListener('click', () => {
+        window.limparFeedbackDenuncia?.(document.getElementById('report-form'));
         reportModal.classList.remove('hidden');
     });
 
@@ -254,34 +256,10 @@
         reportModal.classList.add('hidden');
     });
 
+    // Envio centralizado em scripts/enviar-denuncia.js (validação, feedback e erros)
     document.getElementById('report-form')?.addEventListener('submit', function (e) {
         e.preventDefault();
-        const formData = new FormData(this);
-        const submitBtn = this.querySelector('.report-submit-btn');
-        submitBtn.disabled = true;
-        submitBtn.innerText = 'Enviando...';
-
-        fetch('../api/api-report.php', {
-            method: 'POST',
-            body: formData
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Denúncia enviada com sucesso! Ela será analisada por um administrador.');
-                    reportModal.classList.add('hidden');
-                    this.reset();
-                } else {
-                    alert('Erro ao enviar denúncia: ' + (data.error || 'Tente novamente.'));
-                }
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'Enviar Denúncia';
-            })
-            .catch(() => {
-                alert('Erro ao enviar denúncia.');
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'Enviar Denúncia';
-            });
+        window.enviarDenuncia(this, { aoConcluir: () => reportModal.classList.add('hidden') });
     });
 
     // ==========================================

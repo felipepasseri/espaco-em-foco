@@ -1,9 +1,11 @@
 import abrirMenu from "./header.js"
 import mudarAbasTopicos from "./topics.js"
+import iniciarEquipe from "./equipe.js"
 
 document.addEventListener("DOMContentLoaded", () => {
   abrirMenu()
   mudarAbasTopicos()
+  iniciarEquipe()
 
   // Animação ao scroll
   const observerOptions = {

@@ -11,6 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
 $email = $_SESSION['user'];
 $type = $_GET['type'];
 $targetUsername = $_GET['target'] ?? null;
@@ -35,7 +36,7 @@ try {
     if ($type === 'followers') {
         // Busca quem segue o ALVO, e pega Level, XP, e as contagens do perfil deles
         $stmt = $pdo->prepare("
-            SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil,
+            SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil, " . sqlEhAdmin('u.email') . " AS is_admin,
                    COALESCE(ul.userlevel, 1) as userlevel,
                    COALESCE(up.userpoints, 0) as userpoints,
                    (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,
@@ -51,7 +52,7 @@ try {
     } else {
         // Busca quem o ALVO segue, e pega as informações deles
         $stmt = $pdo->prepare("
-            SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil,
+            SELECT u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil, " . sqlEhAdmin('u.email') . " AS is_admin,
                    COALESCE(ul.userlevel, 1) as userlevel,
                    COALESCE(up.userpoints, 0) as userpoints,
                    (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,
