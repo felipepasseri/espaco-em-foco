@@ -7,11 +7,8 @@ if (!isset($_SESSION['user'])) {
 require_once __DIR__ . '/../login/verify-user.php';
 require_once __DIR__ . '/../config.php';
 
+// Administradores também acessam a área comum (ver home-user.php)
 $userroles = verificarUsuario($_SESSION['user']);
-if ($userroles['codTypeRoles'] == 1) {
-  header("Location: ../admScreen/home-adm.php");
-  exit();
-}
 
 try {
     $pdo = getDB();

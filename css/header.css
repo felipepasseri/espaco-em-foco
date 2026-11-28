@@ -128,6 +128,15 @@
     display: none !important;
 }
 
+/* Header enxuto do painel administrativo: logo à esquerda, ações à direita */
+#main-header nav.nav-contexto-admin {
+    align-items: center;
+}
+
+#main-header nav.nav-contexto-admin #login-container {
+    gap: 14px;
+}
+
 /* Hamburger icon styles */
 .hamburger-icon {
     display: none;
@@ -231,5 +240,26 @@
 
     #main-header nav #login-container {
         display: none !important;
+    }
+
+    /* Administradores mantêm o botão "Admin" visível no mobile (retorno ao painel) */
+    #main-header nav #login-container.com-admin {
+        display: flex !important;
+        gap: 10px;
+        margin-left: auto;
+        margin-right: 14px;
+    }
+
+    #main-header nav.nav-contexto-admin #login-container.com-admin {
+        margin-right: 0;
+    }
+
+    #main-header nav #login-container.com-admin #login-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    #main-header nav #logo-container #logo {
+        flex-shrink: 0;
     }
 }

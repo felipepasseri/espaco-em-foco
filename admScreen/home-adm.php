@@ -14,6 +14,12 @@ if (!$userroles || $userroles['codTypeRoles'] == 0) {
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../userScreen/user-functions.php';
+require_once __DIR__ . '/adm-consultas.php';
+require_once __DIR__ . '/adm-icones.php';
+require_once __DIR__ . '/adm-moderacao-view.php';
+require_once __DIR__ . '/../moderacao/config.php';
+require_once __DIR__ . '/../moderacao/metricas.php';
+require_once __DIR__ . '/../moderacao/prompt-sistema.php';
 
 $pdo = getDB();
 
@@ -24,12 +30,10 @@ if (!$adminData) {
         'nome' => 'Admin',
         'sobrenome' => 'Geral',
         'nomeDeUsuario' => 'admin',
-        'fotoPerfil' => 'img/user-profile-default.jpg',
-        'bannerPerfil' => 'banner-exemplo.jpg'
+        'fotoPerfil' => '',
+        'bannerPerfil' => ''
     ];
 }
-
-
 
 // 2. Contadores para KPIs
 $totalDenunciasPendentes = (int)$pdo->query("SELECT COUNT(*) FROM denuncias WHERE status = 'Em Analise'")->fetchColumn();
@@ -38,15 +42,22 @@ $totalPostsPendentes = (int)$pdo->query("SELECT COUNT(*) FROM postagens_forum WH
 $totalArtigosPendentes = (int)$pdo->query("SELECT COUNT(*) FROM artigo WHERE avaliacao_adm = 'Em Analise'")->fetchColumn();
 $totalTopicos = (int)$pdo->query("SELECT COUNT(*) FROM topiccards")->fetchColumn();
 
-// 3. Listagem de Denúncias
-$stmtDen = $pdo->prepare("SELECT * FROM denuncias ORDER BY id DESC");
-$stmtDen->execute();
-$denuncias = $stmtDen->fetchAll(PDO::FETCH_ASSOC);
+// 3. Listagens (consultas em lote, sem N+1 — ver adm-consultas.php)
+$denuncias = listarDenunciasParaPainel($pdo);
+$posts = listarPostsParaPainel($pdo);
+$artigos = listarArtigosParaPainel($pdo);
+
+// Pré-moderação por IA: métricas (30 dias) e situação da configuração (sem expor a chave)
+$metricasIa = metricasModeracao($pdo, 30);
+$cfgIa = moderacaoConfig();
+$iaSdkInstalado = is_file(__DIR__ . '/../vendor/autoload.php');
+$iaChaveConfigurada = !empty($cfgIa['api_key']);
+$totalRevisaoIa = ($metricasIa['fila']['REPROVADO_IA'] ?? 0) + ($metricasIa['fila']['ERRO_ANALISE'] ?? 0);
 
 // 4. Listagem de Banimentos
 $stmtBan = $pdo->prepare("
     SELECT b.*, u.nome, u.sobrenome, u.nomeDeUsuario, u.fotoPerfil,
-           CASE 
+           CASE
                WHEN b.ativo = 0 THEN 'Revogado'
                WHEN b.tipo_banimento = 'temporario' AND b.data_fim <= NOW() THEN 'Expirado'
                ELSE 'Ativo'
@@ -58,35 +69,67 @@ $stmtBan = $pdo->prepare("
 $stmtBan->execute();
 $banimentos = $stmtBan->fetchAll(PDO::FETCH_ASSOC);
 
-// 5. Listagem de Solicitações de Posts
-$stmtPost = $pdo->prepare("
-    SELECT pf.*, u.nome, u.sobrenome, u.fotoPerfil
-    FROM postagens_forum pf
-    LEFT JOIN user u ON u.nomeDeUsuario = pf.nome_usuario_post
-    ORDER BY 
-        CASE WHEN pf.avaliacao_adm = 'Em Analise' THEN 0 ELSE 1 END,
-        pf.created_at DESC
-");
-$stmtPost->execute();
-$posts = $stmtPost->fetchAll(PDO::FETCH_ASSOC);
-
-// 6. Listagem de Solicitações de Artigos
-$stmtArt = $pdo->prepare("
-    SELECT a.*, tc.nameTopic as nome_topico
-    FROM artigo a
-    LEFT JOIN topiccards tc ON tc.id = a.id_topic
-    ORDER BY 
-        CASE WHEN a.avaliacao_adm = 'Em Analise' THEN 0 ELSE 1 END,
-        a.id DESC
-");
-$stmtArt->execute();
-$artigos = $stmtArt->fetchAll(PDO::FETCH_ASSOC);
-
-// 7. Listagem de Tópicos
+// 5. Listagem de Tópicos
 $stmtTop = $pdo->prepare("SELECT * FROM topiccards ORDER BY id DESC");
 $stmtTop->execute();
 $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 
+/* ---------------------------------------------------------------------
+   Helpers de apresentação (somente formatação, sem regra de negócio)
+--------------------------------------------------------------------- */
+function admEsc($valor): string
+{
+    return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
+}
+
+function admData(?string $data, string $formato = 'd/m/Y \à\s H:i'): ?string
+{
+    if (empty($data) || strpos($data, '0000-00-00') === 0) {
+        return null;
+    }
+    $ts = strtotime($data);
+    return $ts ? date($formato, $ts) : null;
+}
+
+function admClasseStatus(string $status): string
+{
+    if ($status === 'Aprovado') return 'status-aprovado';
+    if ($status === 'Reprovado') return 'status-reprovado';
+    return 'status-analise';
+}
+
+function admRotuloStatus(string $status, string $contexto = 'conteudo'): string
+{
+    if ($contexto === 'denuncia') {
+        $mapa = ['Em Analise' => 'Em Análise', 'Aprovado' => 'Resolvida', 'Reprovado' => 'Recusada'];
+    } else {
+        $mapa = ['Em Analise' => 'Em Análise', 'Aprovado' => 'Aprovado', 'Reprovado' => 'Reprovado'];
+    }
+    return $mapa[$status] ?? 'Em Análise';
+}
+
+/**
+ * Miniaturas das imagens de um post (máx. $max visíveis + contador).
+ * $sinalizadas: índices das imagens apontadas pela IA (destacadas).
+ */
+function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): string
+{
+    if (empty($imagens)) {
+        return '';
+    }
+    $total = count($imagens);
+    $html = '<div class="adm-galeria" data-qtd="' . min($total, $max) . '">';
+    foreach (array_slice($imagens, 0, $max) as $i => $img) {
+        $restantes = ($i === $max - 1 && $total > $max) ? $total - $max : 0;
+        $marcada = isset($sinalizadas[$i]);
+        $html .= '<figure class="adm-galeria-item' . ($marcada ? ' is-sinalizada' : '') . '"' . ($marcada ? ' title="Imagem sinalizada pela IA"' : '') . '>'
+            . '<img src="' . admEsc(urlImagemAdm($img)) . '" alt="Imagem anexada ' . ($i + 1) . '" loading="lazy" />'
+            . ($marcada ? '<span class="adm-galeria-flag">' . admIcone('alerta') . ' IA</span>' : '')
+            . ($restantes > 0 ? '<span class="adm-galeria-mais">+' . $restantes . '</span>' : '')
+            . '</figure>';
+    }
+    return $html . '</div>';
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -95,15 +138,20 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel Administrativo - Espaço em Foco</title>
-    <link rel="stylesheet" href="../global.css" />
     <link rel="stylesheet" href="../style.css" />
     <link rel="stylesheet" href="styleadm.css" />
     <script src="../scripts/home-adm.js" defer></script>
 </head>
 
 <body>
+    <?= renderizarSpriteIconesAdm() ?>
+
     <header id="main-header">
-        <?php include __DIR__ . "/../navBar.php"; ?>
+        <?php
+        // Header enxuto: apenas logo + botão de administrador (ver navBar.php)
+        $navBarContexto = 'admin';
+        include __DIR__ . "/../navBar.php";
+        ?>
     </header>
 
     <main class="home-user-main adm-container">
@@ -113,29 +161,29 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
         <section class="profile-dashboard adm-dashboard-hero">
             <div class="user-info adm-user-info">
                 <div class="user-banner">
-                    <img src="../<?= !empty($adminData['bannerPerfil']) ? htmlspecialchars($adminData['bannerPerfil']) : 'banner-exemplo.jpg' ?>" alt="Banner do Painel ADM" class="banner-img" />
+                    <img src="<?= admEsc(urlImagemAdm($adminData['bannerPerfil'] ?? '', 'userScreen/banner-exemplo.jpg')) ?>" alt="Banner do Painel ADM" class="banner-img" />
                 </div>
 
                 <div class="user-profile adm-profile-row">
                     <div class="profile-avatar">
-                        <img src="../<?= !empty($adminData['fotoPerfil']) ? htmlspecialchars($adminData['fotoPerfil']) : 'img/user-profile-default.jpg' ?>" alt="Avatar Admin" class="avatar-img" />
+                        <img src="<?= admEsc(urlImagemAdm($adminData['fotoPerfil'] ?? '')) ?>" alt="Avatar Admin" class="avatar-img" />
                     </div>
                     <div class="profile-details">
-                        <h1 class="user-name"><?= htmlspecialchars($adminData['nome'] . " " . $adminData['sobrenome']) ?></h1>
-                        <span class="user-handle">@<?= htmlspecialchars($adminData['nomeDeUsuario']) ?></span>
+                        <h1 class="user-name"><?= admEsc($adminData['nome'] . " " . $adminData['sobrenome']) ?></h1>
+                        <span class="user-handle">@<?= admEsc($adminData['nomeDeUsuario']) ?></span>
                         <div class="adm-badge-wrap">
-                            <span class="adm-shield-badge">🛡️ Painel Administrativo</span>
+                            <span class="adm-shield-badge"><?= admIcone('escudo') ?> Painel Administrativo</span>
                         </div>
                     </div>
                     <div class="adm-quick-actions">
                         <button type="button" class="btn-adm-primary" id="btn-abrir-banimento-manual">
-                            🔨 Banimento Manual
+                            <?= admIcone('proibido') ?> Banimento Manual
                         </button>
                         <button type="button" class="btn-adm-outline" id="btn-abrir-novo-topico">
-                            🪐 Novo Tópico
+                            <?= admIcone('planeta') ?> Novo Tópico
                         </button>
-                        <a href="../userScreen/home-user.php" class="btn-adm-ghost" title="Visualizar área de usuário">
-                            👁️ Ver como Usuário
+                        <a href="../userScreen/home-user.php" class="btn-adm-ghost" title="Navegar pela área comum mantendo as permissões de administrador">
+                            <?= admIcone('olho') ?> Ver como Usuário
                         </a>
                     </div>
                 </div>
@@ -160,35 +208,35 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
             <div class="user-extra-stats adm-extra-stats">
                 <div class="extra-stats-grid adm-kpi-grid">
                     <div class="extra-card adm-kpi-card <?= $totalDenunciasPendentes > 0 ? 'kpi-alerta' : '' ?>" data-tab-target="tab-denuncias">
-                        <span class="adm-kpi-icon">🚨</span>
+                        <span class="adm-kpi-icon"><?= admIcone('bandeira') ?></span>
                         <span class="extra-title">Denúncias</span>
                         <span class="extra-value"><?= $totalDenunciasPendentes ?></span>
                         <span class="adm-kpi-sub">pendentes</span>
                     </div>
 
                     <div class="extra-card adm-kpi-card" data-tab-target="tab-banimentos">
-                        <span class="adm-kpi-icon">🔨</span>
+                        <span class="adm-kpi-icon"><?= admIcone('proibido') ?></span>
                         <span class="extra-title">Banimentos</span>
                         <span class="extra-value"><?= $totalBanimentosAtivos ?></span>
                         <span class="adm-kpi-sub">ativos</span>
                     </div>
 
                     <div class="extra-card adm-kpi-card <?= $totalPostsPendentes > 0 ? 'kpi-alerta' : '' ?>" data-tab-target="tab-posts">
-                        <span class="adm-kpi-icon">📝</span>
+                        <span class="adm-kpi-icon"><?= admIcone('documento') ?></span>
                         <span class="extra-title">Posts Fórum</span>
                         <span class="extra-value"><?= $totalPostsPendentes ?></span>
                         <span class="adm-kpi-sub">em análise</span>
                     </div>
 
                     <div class="extra-card adm-kpi-card <?= $totalArtigosPendentes > 0 ? 'kpi-alerta' : '' ?>" data-tab-target="tab-artigos">
-                        <span class="adm-kpi-icon">📚</span>
+                        <span class="adm-kpi-icon"><?= admIcone('livro') ?></span>
                         <span class="extra-title">Artigos</span>
                         <span class="extra-value"><?= $totalArtigosPendentes ?></span>
                         <span class="adm-kpi-sub">em análise</span>
                     </div>
 
                     <div class="extra-card adm-kpi-card" data-tab-target="tab-topicos">
-                        <span class="adm-kpi-icon">🪐</span>
+                        <span class="adm-kpi-icon"><?= admIcone('planeta') ?></span>
                         <span class="extra-title">Tópicos</span>
                         <span class="extra-value"><?= $totalTopicos ?></span>
                         <span class="adm-kpi-sub">cadastrados</span>
@@ -202,29 +250,35 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
         ========================================= -->
         <nav class="adm-tabs-nav">
             <button class="adm-tab-btn active" data-tab="tab-denuncias">
-                🚨 Denúncias
+                <?= admIcone('bandeira') ?> Denúncias
                 <?php if ($totalDenunciasPendentes > 0): ?>
                     <span class="tab-badge"><?= $totalDenunciasPendentes ?></span>
                 <?php endif; ?>
             </button>
             <button class="adm-tab-btn" data-tab="tab-banimentos">
-                🔨 Banimentos
+                <?= admIcone('proibido') ?> Banimentos
                 <span class="tab-badge tab-badge-neutral"><?= count($banimentos) ?></span>
             </button>
             <button class="adm-tab-btn" data-tab="tab-posts">
-                📝 Solicitações de Posts
+                <?= admIcone('documento') ?> Solicitações de Posts
                 <?php if ($totalPostsPendentes > 0): ?>
                     <span class="tab-badge"><?= $totalPostsPendentes ?></span>
                 <?php endif; ?>
             </button>
             <button class="adm-tab-btn" data-tab="tab-artigos">
-                📚 Solicitações de Artigos
+                <?= admIcone('livro') ?> Solicitações de Artigos
                 <?php if ($totalArtigosPendentes > 0): ?>
                     <span class="tab-badge"><?= $totalArtigosPendentes ?></span>
                 <?php endif; ?>
             </button>
+            <button class="adm-tab-btn" data-tab="tab-ia">
+                <?= admIcone('ia') ?> Moderação IA
+                <?php if ($totalRevisaoIa > 0): ?>
+                    <span class="tab-badge" title="Recusados pela IA ou com falha na análise"><?= $totalRevisaoIa ?></span>
+                <?php endif; ?>
+            </button>
             <button class="adm-tab-btn" data-tab="tab-topicos">
-                🪐 Gerenciar Tópicos
+                <?= admIcone('planeta') ?> Gerenciar Tópicos
                 <span class="tab-badge tab-badge-neutral"><?= $totalTopicos ?></span>
             </button>
         </nav>
@@ -248,53 +302,90 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 
             <?php if (empty($denuncias)): ?>
                 <div class="adm-empty-state glass-card">
-                    <span class="empty-icon">✨</span>
+                    <span class="empty-icon"><?= admIcone('brilho') ?></span>
                     <h3>Nenhuma denúncia registrada</h3>
                     <p>A comunidade está em perfeita harmonia cósmica.</p>
                 </div>
             <?php else: ?>
                 <div class="adm-cards-grid">
                     <?php foreach ($denuncias as $den): ?>
-                        <?php 
-                            $statusClass = 'status-analise';
-                            if ($den['status'] === 'Aprovado') $statusClass = 'status-aprovado';
-                            if ($den['status'] === 'Reprovado') $statusClass = 'status-reprovado';
+                        <?php
+                            $isPostDen = ($den['tipo_alvo'] === 'post');
+                            $situacao = $den['situacao_publicacao'];
+                            $dataDen = admData($den['data_denuncia']);
                         ?>
-                        <div class="adm-item-card glass-card" data-status="<?= htmlspecialchars($den['status']) ?>">
+                        <article class="adm-item-card glass-card" data-status="<?= admEsc($den['status']) ?>">
                             <div class="adm-card-header">
-                                <span class="adm-card-id">#<?= htmlspecialchars($den['id']) ?></span>
-                                <span class="adm-status-badge <?= $statusClass ?>">
-                                    <?= htmlspecialchars($den['status'] ?: 'Em Análise') ?>
+                                <div class="adm-card-header-left">
+                                    <span class="adm-card-id">#<?= (int) $den['id'] ?></span>
+                                    <span class="adm-alvo-tag">
+                                        <?= admIcone($isPostDen ? 'documento' : 'usuario') ?>
+                                        <?= $isPostDen ? 'Post' : 'Perfil' ?>
+                                    </span>
+                                </div>
+                                <span class="adm-status-badge <?= admClasseStatus($den['status']) ?>">
+                                    <?= admRotuloStatus($den['status'], 'denuncia') ?>
                                 </span>
                             </div>
 
                             <div class="adm-card-body">
-                                <div class="adm-info-row">
-                                    <span class="adm-info-label">Alvo Denunciado:</span>
-                                    <strong class="adm-info-user">@<?= htmlspecialchars($den['nome_usuario_alvo']) ?></strong>
-                                    <span class="adm-target-type">(<?= htmlspecialchars($den['tipo_alvo']) ?>)</span>
+                                <div class="adm-den-pessoas">
+                                    <div class="adm-pessoa">
+                                        <img src="<?= admEsc(urlImagemAdm($den['foto_alvo'])) ?>" alt="" class="adm-mini-avatar" loading="lazy" />
+                                        <div class="adm-pessoa-info">
+                                            <span class="adm-info-label"><?= $isPostDen ? 'Autor do conteúdo' : 'Usuário denunciado' ?></span>
+                                            <strong class="adm-info-user">@<?= admEsc($den['nome_usuario_alvo']) ?></strong>
+                                        </div>
+                                    </div>
+                                    <div class="adm-pessoa">
+                                        <img src="<?= admEsc(urlImagemAdm($den['foto_denunciante'])) ?>" alt="" class="adm-mini-avatar adm-mini-avatar-neutro" loading="lazy" />
+                                        <div class="adm-pessoa-info">
+                                            <span class="adm-info-label">Denunciante</span>
+                                            <span class="adm-pessoa-nome">@<?= admEsc($den['nome_usuario_denunciante']) ?></span>
+                                        </div>
+                                    </div>
                                 </div>
+
                                 <div class="adm-info-row">
-                                    <span class="adm-info-label">Denunciante:</span>
-                                    <span>@<?= htmlspecialchars($den['nome_usuario_denunciante']) ?></span>
+                                    <span class="adm-info-label">Motivo:</span>
+                                    <span class="adm-cat-tag"><?= admEsc($den['categoria_denuncia'] ?: 'Geral') ?></span>
                                 </div>
-                                <div class="adm-info-row">
-                                    <span class="adm-info-label">Categoria:</span>
-                                    <span class="adm-cat-tag"><?= htmlspecialchars($den['categoria_denuncia'] ?: 'Geral') ?></span>
-                                </div>
+
                                 <div class="adm-reason-box">
-                                    <span class="adm-info-label">Motivo do Relato:</span>
-                                    <p><?= nl2br(htmlspecialchars($den['motivo'])) ?></p>
+                                    <span class="adm-info-label">Descrição complementar</span>
+                                    <p class="adm-texto-quebravel adm-clamp adm-clamp-3"><?= nl2br(admEsc($den['motivo'])) ?></p>
                                 </div>
+
+                                <span class="adm-meta-line">
+                                    <?= admIcone('calendario') ?>
+                                    <?= $dataDen ? 'Denunciada em ' . $dataDen : 'Data da denúncia não registrada' ?>
+                                </span>
+
+                                <?php if ($isPostDen): ?>
+                                    <div class="adm-conteudo-denunciado">
+                                        <span class="adm-info-label">Conteúdo denunciado</span>
+                                        <?php if (!empty($den['post_encontrado'])): ?>
+                                            <h4 class="adm-conteudo-titulo adm-texto-quebravel"><?= admEsc($den['post_titulo']) ?></h4>
+                                            <div class="adm-rich-box"><div class="adm-rich-content adm-clamp adm-clamp-4"><?= sanitizarHtmlPost($den['post_conteudo']) ?></div></div>
+                                            <?= admGaleria($den['post_imagens']) ?>
+                                        <?php endif; ?>
+                                        <?php if ($situacao !== SITUACAO_PUB_DISPONIVEL): ?>
+                                            <div class="adm-aviso-indisponivel">
+                                                <?= admIcone('alerta') ?>
+                                                <span><?= admEsc(mensagemSituacaoPublicacao($situacao)) ?></span>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
 
                                 <?php if (!empty($den['resolucao_acao'])): ?>
                                     <div class="adm-resolution-box">
-                                        <span class="adm-info-label">Resolução: <strong><?= htmlspecialchars($den['resolucao_acao']) ?></strong></span>
+                                        <span class="adm-info-label">Resolução: <strong><?= admEsc($den['resolucao_acao']) ?></strong></span>
                                         <?php if (!empty($den['resolucao_obs'])): ?>
-                                            <p class="adm-res-obs">"<?= htmlspecialchars($den['resolucao_obs']) ?>"</p>
+                                            <p class="adm-res-obs adm-texto-quebravel">"<?= admEsc($den['resolucao_obs']) ?>"</p>
                                         <?php endif; ?>
-                                        <?php if (!empty($den['data_resolucao'])): ?>
-                                            <span class="adm-res-date">Em <?= date('d/m/Y \à\s H:i', strtotime($den['data_resolucao'])) ?></span>
+                                        <?php if (admData($den['data_resolucao'])): ?>
+                                            <span class="adm-res-date">Em <?= admData($den['data_resolucao']) ?></span>
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
@@ -302,16 +393,30 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 
                             <div class="adm-card-footer">
                                 <?php if ($den['status'] === 'Em Analise'): ?>
-                                    <button class="btn-adm-action btn-analisar-denuncia" data-id="<?= htmlspecialchars($den['id']) ?>">
-                                        🔍 Analisar / Resolver
+                                    <button class="btn-adm-action btn-analisar-denuncia" data-id="<?= (int) $den['id'] ?>">
+                                        <?= admIcone('lupa') ?> Analisar / Resolver
                                     </button>
                                 <?php else: ?>
-                                    <button class="btn-adm-ghost btn-ver-detalhes-denuncia" data-id="<?= htmlspecialchars($den['id']) ?>">
-                                        📋 Ver Detalhes
+                                    <button class="btn-adm-ghost btn-ver-detalhes-denuncia" data-id="<?= (int) $den['id'] ?>">
+                                        <?= admIcone('lista') ?> Ver Detalhes
                                     </button>
                                 <?php endif; ?>
+
+                                <?php if ($isPostDen && $situacao === SITUACAO_PUB_DISPONIVEL): ?>
+                                    <a class="btn-adm-outline" href="../userScreen/post.php?id=<?= (int) $den['id_post'] ?>" target="_blank" rel="noopener">
+                                        <?= admIcone('externo') ?> Visualizar publicação
+                                    </a>
+                                <?php elseif ($isPostDen): ?>
+                                    <span class="btn-adm-ghost is-disabled" aria-disabled="true" title="<?= admEsc(mensagemSituacaoPublicacao($situacao)) ?>">
+                                        <?= admIcone('externo') ?> Publicação indisponível
+                                    </span>
+                                <?php else: ?>
+                                    <a class="btn-adm-outline" href="../userScreen/profile.php?user=<?= rawurlencode($den['nome_usuario_alvo']) ?>" target="_blank" rel="noopener">
+                                        <?= admIcone('usuario') ?> Visualizar perfil
+                                    </a>
+                                <?php endif; ?>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -328,7 +433,7 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                 </div>
                 <div class="adm-header-actions-group">
                     <button type="button" class="btn-adm-primary" id="btn-novo-banimento-tab">
-                        + Aplicar Banimento Manual
+                        <?= admIcone('mais') ?> Aplicar Banimento Manual
                     </button>
                     <div class="adm-filter-pills" data-filter-group="banimentos">
                         <button class="filter-pill active" data-filter="all">Todos (<?= count($banimentos) ?>)</button>
@@ -341,14 +446,14 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 
             <?php if (empty($banimentos)): ?>
                 <div class="adm-empty-state glass-card">
-                    <span class="empty-icon">🕊️</span>
+                    <span class="empty-icon"><?= admIcone('concluido') ?></span>
                     <h3>Nenhum banimento registrado</h3>
                     <p>Nenhum usuário foi banido até o momento.</p>
                 </div>
             <?php else: ?>
                 <div class="adm-cards-grid">
                     <?php foreach ($banimentos as $ban): ?>
-                        <?php 
+                        <?php
                             $statusCalc = $ban['status_calculado'];
                             $statusClass = 'status-ban-ativo';
                             if ($statusCalc === 'Expirado') $statusClass = 'status-ban-expirado';
@@ -356,17 +461,17 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 
                             $isPerm = ($ban['tipo_banimento'] === 'permanente');
                         ?>
-                        <div class="adm-item-card glass-card" data-status="<?= htmlspecialchars($statusCalc) ?>">
+                        <article class="adm-item-card glass-card" data-status="<?= admEsc($statusCalc) ?>">
                             <div class="adm-card-header">
                                 <div class="adm-ban-user-header">
-                                    <img src="../<?= !empty($ban['fotoPerfil']) ? htmlspecialchars($ban['fotoPerfil']) : 'img/user-profile-default.jpg' ?>" alt="Avatar" class="adm-mini-avatar" />
-                                    <div>
-                                        <strong class="adm-info-user">@<?= htmlspecialchars($ban['nomeDeUsuario'] ?? 'desconhecido') ?></strong>
-                                        <span class="adm-user-email"><?= htmlspecialchars($ban['email']) ?></span>
+                                    <img src="<?= admEsc(urlImagemAdm($ban['fotoPerfil'])) ?>" alt="" class="adm-mini-avatar" loading="lazy" />
+                                    <div class="adm-pessoa-info">
+                                        <strong class="adm-info-user">@<?= admEsc($ban['nomeDeUsuario'] ?? 'desconhecido') ?></strong>
+                                        <span class="adm-user-email"><?= admEsc($ban['email']) ?></span>
                                     </div>
                                 </div>
                                 <span class="adm-status-badge <?= $statusClass ?>">
-                                    <?= htmlspecialchars($statusCalc) ?>
+                                    <?= admEsc($statusCalc) ?>
                                 </span>
                             </div>
 
@@ -374,41 +479,42 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                                 <div class="adm-info-row">
                                     <span class="adm-info-label">Tipo de Banimento:</span>
                                     <span class="adm-ban-tipo-badge <?= $isPerm ? 'tipo-permanente' : 'tipo-temporario' ?>">
-                                        <?= $isPerm ? '🔨 Permanente' : '⏱️ Temporário' ?>
+                                        <?= admIcone($isPerm ? 'proibido' : 'relogio') ?>
+                                        <?= $isPerm ? 'Permanente' : 'Temporário' ?>
                                     </span>
                                 </div>
                                 <div class="adm-info-row">
                                     <span class="adm-info-label">Data de Início:</span>
-                                    <span><?= date('d/m/Y \à\s H:i', strtotime($ban['data_inicio'])) ?></span>
+                                    <span><?= admData($ban['data_inicio']) ?? '—' ?></span>
                                 </div>
                                 <div class="adm-info-row">
                                     <span class="adm-info-label">Data de Término:</span>
                                     <strong>
-                                        <?= (!$isPerm && !empty($ban['data_fim'])) ? date('d/m/Y \à\s H:i', strtotime($ban['data_fim'])) : '— Permanente —' ?>
+                                        <?= (!$isPerm && admData($ban['data_fim'])) ? admData($ban['data_fim']) : '— Permanente —' ?>
                                     </strong>
                                 </div>
                                 <div class="adm-reason-box">
                                     <span class="adm-info-label">Motivo Registrado:</span>
-                                    <p><?= htmlspecialchars($ban['motivo'] ?: 'Nenhum motivo detalhado informado.') ?></p>
+                                    <p class="adm-texto-quebravel"><?= admEsc($ban['motivo'] ?: 'Nenhum motivo detalhado informado.') ?></p>
                                 </div>
                                 <div class="adm-info-meta">
-                                    <span>Admin: <strong><?= htmlspecialchars($ban['admin_responsavel'] ?: 'Sistema') ?></strong></span>
+                                    <span>Admin: <strong><?= admEsc($ban['admin_responsavel'] ?: 'Sistema') ?></strong></span>
                                     <?php if (!empty($ban['id_denuncia'])): ?>
-                                        <span>• Via Denúncia #<?= htmlspecialchars($ban['id_denuncia']) ?></span>
+                                        <span>• Via Denúncia #<?= (int) $ban['id_denuncia'] ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
 
                             <div class="adm-card-footer">
                                 <?php if ($statusCalc === 'Ativo'): ?>
-                                    <button class="btn-adm-danger btn-revogar-banimento" data-id="<?= htmlspecialchars($ban['id']) ?>" data-user="@<?= htmlspecialchars($ban['nomeDeUsuario'] ?? $ban['email']) ?>">
-                                        🔓 Revogar Banimento (Desbanir)
+                                    <button class="btn-adm-danger btn-revogar-banimento" data-id="<?= (int) $ban['id'] ?>" data-user="@<?= admEsc($ban['nomeDeUsuario'] ?? $ban['email']) ?>">
+                                        <?= admIcone('cadeado') ?> Revogar Banimento (Desbanir)
                                     </button>
                                 <?php else: ?>
                                     <span class="adm-footer-note">Acesso liberado ao usuário</span>
                                 <?php endif; ?>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -421,69 +527,75 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
             <div class="adm-section-header">
                 <div>
                     <h2 class="adm-section-title">Moderação de Posts do Fórum</h2>
-                    <p class="adm-section-subtitle">Avalie as postagens enviadas pela comunidade antes de serem publicadas.</p>
+                    <p class="adm-section-subtitle">A IA faz a pré-moderação; nenhum post é publicado sem a aprovação de um administrador.</p>
                 </div>
-                <div class="adm-filter-pills" data-filter-group="posts">
-                    <button class="filter-pill active" data-filter="all">Todos (<?= count($posts) ?>)</button>
-                    <button class="filter-pill" data-filter="Em Analise">Em Análise (<?= $totalPostsPendentes ?>)</button>
-                    <button class="filter-pill" data-filter="Aprovado">Aprovados</button>
-                    <button class="filter-pill" data-filter="Reprovado">Reprovados</button>
-                </div>
+                <?= admPillsModeracao('posts', $posts) ?>
             </div>
 
             <?php if (empty($posts)): ?>
                 <div class="adm-empty-state glass-card">
-                    <span class="empty-icon">📝</span>
+                    <span class="empty-icon"><?= admIcone('documento') ?></span>
                     <h3>Nenhum post no fórum</h3>
                     <p>Nenhuma solicitação de publicação de post encontrada.</p>
                 </div>
             <?php else: ?>
                 <div class="adm-cards-grid">
                     <?php foreach ($posts as $post): ?>
-                        <?php 
-                            $statusClass = 'status-analise';
-                            if ($post['avaliacao_adm'] === 'Aprovado') $statusClass = 'status-aprovado';
-                            if ($post['avaliacao_adm'] === 'Reprovado') $statusClass = 'status-reprovado';
+                        <?php
+                            $nomeAutor = trim(($post['nome'] ?? '') . ' ' . ($post['sobrenome'] ?? ''));
+                            $imagensUrl = array_map('urlImagemAdm', $post['imagens']);
+                            $dataPost = admData($post['created_at']);
                         ?>
-                        <div class="adm-item-card glass-card" data-status="<?= htmlspecialchars($post['avaliacao_adm']) ?>">
+                        <article class="adm-item-card glass-card adm-post-card"
+                            data-status="<?= admEsc($post['mod_filtro']) ?>"
+                            data-id="<?= (int) $post['id'] ?>"
+                            data-titulo="<?= admEsc($post['titulo_post']) ?>"
+                            data-autor="<?= admEsc($post['nome_usuario_post']) ?>"
+                            data-topico="<?= admEsc($post['topic_post']) ?>"
+                            data-data="<?= admEsc($dataPost ?? '') ?>"
+                            data-status-label="<?= admEsc(ADM_FILTROS_MODERACAO[$post['mod_filtro']] ?? '') ?>"
+                            data-publicado="<?= $post['mod_status'] === 'APROVADO' ? '1' : '0' ?>"
+                            data-imagens="<?= admEsc(json_encode($imagensUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>">
                             <div class="adm-card-header">
-                                <span class="adm-post-topic-tag">🪐 <?= htmlspecialchars($post['topic_post']) ?></span>
-                                <span class="adm-status-badge <?= $statusClass ?>">
-                                    <?= htmlspecialchars($post['avaliacao_adm']) ?>
-                                </span>
+                                <div class="adm-ban-user-header">
+                                    <img src="<?= admEsc(urlImagemAdm($post['fotoPerfil'])) ?>" alt="" class="adm-mini-avatar" loading="lazy" />
+                                    <div class="adm-pessoa-info">
+                                        <strong class="adm-info-user">@<?= admEsc($post['nome_usuario_post']) ?></strong>
+                                        <?php if ($nomeAutor !== ''): ?>
+                                            <span class="adm-user-email"><?= admEsc($nomeAutor) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <?= admBadgeModeracao($post) ?>
                             </div>
 
                             <div class="adm-card-body">
-                                <h3 class="adm-post-title"><?= htmlspecialchars($post['titulo_post']) ?></h3>
-                                <div class="adm-info-row">
-                                    <span class="adm-info-label">Autor:</span>
-                                    <strong class="adm-info-user">@<?= htmlspecialchars($post['nome_usuario_post']) ?></strong>
+                                <div class="adm-meta-row">
+                                    <span class="adm-post-topic-tag"><?= admIcone('planeta') ?> <?= admEsc($post['topic_post']) ?></span>
+                                    <span class="adm-meta-line"><?= admIcone('calendario') ?> <?= $dataPost ?? 'Data não registrada' ?></span>
                                 </div>
-                                <div class="adm-post-preview">
-                                    <?= strip_tags(mb_strimwidth($post['desc_post'], 0, 180, '...')) ?>
-                                </div>
-                                <span class="adm-post-date">Enviado em <?= date('d/m/Y \à\s H:i', strtotime($post['created_at'])) ?></span>
+                                <h3 class="adm-post-title adm-texto-quebravel"><?= admEsc($post['titulo_post']) ?></h3>
+                                <div class="adm-rich-box"><div class="adm-rich-content adm-clamp adm-clamp-5 js-conteudo-post"><?= sanitizarHtmlPost($post['desc_post']) ?></div></div>
+                                <?php if (!empty($post['imagens'])): ?>
+                                    <?= admGaleria($post['imagens'], 3, $post['ia_imagens_sinalizadas']) ?>
+                                <?php else: ?>
+                                    <span class="adm-meta-line adm-meta-suave"><?= admIcone('imagem') ?> Sem imagens anexadas</span>
+                                <?php endif; ?>
+                                <div class="js-bloco-moderacao"><?= admBlocoModeracao($post) ?></div>
                             </div>
 
                             <div class="adm-card-footer">
-                                <button class="btn-adm-ghost btn-ver-conteudo-post" 
-                                    data-id="<?= htmlspecialchars($post['id']) ?>"
-                                    data-titulo="<?= htmlspecialchars($post['titulo_post']) ?>"
-                                    data-autor="<?= htmlspecialchars($post['nome_usuario_post']) ?>"
-                                    data-topico="<?= htmlspecialchars($post['topic_post']) ?>"
-                                    data-conteudo="<?= htmlspecialchars($post['desc_post']) ?>">
-                                    👁️ Ver Completo
+                                <button class="btn-adm-ghost btn-ver-conteudo-post" data-id="<?= (int) $post['id'] ?>">
+                                    <?= admIcone('olho') ?> Ver Completo
                                 </button>
-                                <?php if ($post['avaliacao_adm'] === 'Em Analise'): ?>
-                                    <button class="btn-adm-success btn-aprovar-post" data-id="<?= htmlspecialchars($post['id']) ?>">
-                                        ✔ Aprovar
-                                    </button>
-                                    <button class="btn-adm-danger btn-reprovar-post" data-id="<?= htmlspecialchars($post['id']) ?>">
-                                        ✖ Reprovar
-                                    </button>
+                                <?php if ($post['mod_status'] === 'APROVADO'): ?>
+                                    <a class="btn-adm-outline" href="../userScreen/post.php?id=<?= (int) $post['id'] ?>" target="_blank" rel="noopener">
+                                        <?= admIcone('externo') ?> Abrir publicação
+                                    </a>
                                 <?php endif; ?>
+                                <?= admAcoesModeracao($post, 'post', (int) $post['id'], $post['titulo_post']) ?>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -496,66 +608,132 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
             <div class="adm-section-header">
                 <div>
                     <h2 class="adm-section-title">Moderação de Artigos Interativos</h2>
-                    <p class="adm-section-subtitle">Avalie os artigos interativos submetidos para o catálogo educativo.</p>
+                    <p class="adm-section-subtitle">A IA analisa título, conteúdo e quiz; nenhum artigo é publicado sem a aprovação de um administrador.</p>
                 </div>
-                <div class="adm-filter-pills" data-filter-group="artigos">
-                    <button class="filter-pill active" data-filter="all">Todos (<?= count($artigos) ?>)</button>
-                    <button class="filter-pill" data-filter="Em Analise">Em Análise (<?= $totalArtigosPendentes ?>)</button>
-                    <button class="filter-pill" data-filter="Aprovado">Aprovados</button>
-                    <button class="filter-pill" data-filter="Reprovado">Reprovados</button>
-                </div>
+                <?= admPillsModeracao('artigos', $artigos) ?>
             </div>
 
             <?php if (empty($artigos)): ?>
                 <div class="adm-empty-state glass-card">
-                    <span class="empty-icon">📚</span>
+                    <span class="empty-icon"><?= admIcone('livro') ?></span>
                     <h3>Nenhum artigo encontrado</h3>
                     <p>Não há solicitações de artigos no momento.</p>
                 </div>
             <?php else: ?>
                 <div class="adm-cards-grid">
                     <?php foreach ($artigos as $art): ?>
-                        <?php 
-                            $statusClass = 'status-analise';
-                            if ($art['avaliacao_adm'] === 'Aprovado') $statusClass = 'status-aprovado';
-                            if ($art['avaliacao_adm'] === 'Reprovado') $statusClass = 'status-reprovado';
+                        <?php
+                            $nomeTopico = $art['nome_topico'] ?: 'Tópico #' . (int) $art['id_topic'];
+                            $totalPerguntas = (int) $art['total_perguntas'];
                         ?>
-                        <div class="adm-item-card glass-card" data-status="<?= htmlspecialchars($art['avaliacao_adm']) ?>">
+                        <article class="adm-item-card glass-card adm-art-card" data-status="<?= admEsc($art['mod_filtro']) ?>">
+                            <?php if (!empty($art['img_topico'])): ?>
+                                <div class="adm-art-capa" style="background-image: url('<?= admEsc(urlImagemAdm($art['img_topico'])) ?>');" role="img" aria-label="Imagem do tópico <?= admEsc($nomeTopico) ?>"></div>
+                            <?php endif; ?>
+
                             <div class="adm-card-header">
-                                <span class="adm-post-topic-tag">📖 <?= htmlspecialchars($art['nome_topico'] ?: 'Tópico #' . $art['id_topic']) ?></span>
-                                <span class="adm-status-badge <?= $statusClass ?>">
-                                    <?= htmlspecialchars($art['avaliacao_adm']) ?>
-                                </span>
+                                <span class="adm-post-topic-tag"><?= admIcone('livro') ?> <?= admEsc($nomeTopico) ?></span>
+                                <?= admBadgeModeracao($art) ?>
                             </div>
 
                             <div class="adm-card-body">
-                                <h3 class="adm-post-title"><?= htmlspecialchars($art['titulo']) ?></h3>
-                                <div class="adm-post-preview">
-                                    <?= strip_tags(mb_strimwidth($art['conteudo'], 0, 200, '...')) ?>
+                                <div class="adm-meta-row">
+                                    <span class="adm-meta-line"><?= admIcone('usuario') ?> <?= !empty($art['autor_usuario']) ? '@' . admEsc($art['autor_usuario']) : 'Autor não registrado' ?></span>
+                                    <span class="adm-meta-line"><?= admIcone('calendario') ?> <?= admData($art['created_at']) ?? 'Data não registrada' ?></span>
                                 </div>
+                                <h3 class="adm-post-title adm-texto-quebravel"><?= admEsc($art['titulo']) ?></h3>
+                                <div class="adm-post-preview"><p class="adm-texto-quebravel adm-clamp adm-clamp-4"><?= admEsc($art['conteudo']) ?></p></div>
+                                <div class="adm-chips">
+                                    <span class="adm-chip"><?= admIcone('pergunta') ?> <?= $totalPerguntas ?> <?= $totalPerguntas === 1 ? 'pergunta' : 'perguntas' ?></span>
+                                    <span class="adm-chip"><?= admIcone('estrela') ?> <?= (int) $art['xp_total'] ?> XP no quiz</span>
+                                </div>
+                                <?= admBlocoModeracao($art) ?>
                             </div>
 
                             <div class="adm-card-footer">
-                                <button class="btn-adm-ghost btn-ver-conteudo-artigo" 
-                                    data-id="<?= htmlspecialchars($art['id']) ?>"
-                                    data-titulo="<?= htmlspecialchars($art['titulo']) ?>"
-                                    data-topico="<?= htmlspecialchars($art['nome_topico'] ?: 'Tópico #' . $art['id_topic']) ?>"
-                                    data-conteudo="<?= htmlspecialchars($art['conteudo']) ?>">
-                                    👁️ Ler Artigo
+                                <button class="btn-adm-ghost btn-ver-conteudo-artigo" data-id="<?= (int) $art['id'] ?>">
+                                    <?= admIcone('olho') ?> Ver Detalhes
                                 </button>
-                                <?php if ($art['avaliacao_adm'] === 'Em Analise'): ?>
-                                    <button class="btn-adm-success btn-aprovar-artigo" data-id="<?= htmlspecialchars($art['id']) ?>">
-                                        ✔ Aprovar
-                                    </button>
-                                    <button class="btn-adm-danger btn-reprovar-artigo" data-id="<?= htmlspecialchars($art['id']) ?>">
-                                        ✖ Reprovar
-                                    </button>
-                                <?php endif; ?>
+                                <?= admAcoesModeracao($art, 'artigo', (int) $art['id'], $art['titulo']) ?>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+        </section>
+
+        <!-- =======================================================
+             ABA: MODERAÇÃO POR IA (qualidade, custo e configuração)
+        ======================================================= -->
+        <?php
+            $ma = $metricasIa['analises'];
+            $md = $metricasIa['decisoes'];
+            $fmtPct = static fn($v) => $v === null ? '—' : number_format((float) $v, 1, ',', '.') . '%';
+        ?>
+        <section id="tab-ia" class="adm-tab-content">
+            <div class="adm-section-header">
+                <div>
+                    <h2 class="adm-section-title">Pré-moderação por IA</h2>
+                    <p class="adm-section-subtitle">Últimos <?= (int) $metricasIa['periodo_dias'] ?> dias. A IA só recusa violações claras; todo o resto aguarda um administrador.</p>
+                </div>
+            </div>
+
+            <div class="adm-ia-config <?= ($iaSdkInstalado && $iaChaveConfigurada && $cfgIa['habilitada']) ? 'is-ok' : 'is-alerta' ?>">
+                <?= admIcone(($iaSdkInstalado && $iaChaveConfigurada && $cfgIa['habilitada']) ? 'concluido' : 'alerta') ?>
+                <div>
+                    <strong>
+                        <?php if (!$cfgIa['habilitada']): ?>Análise automática desativada — todo conteúdo aguarda revisão humana.
+                        <?php elseif (!$iaSdkInstalado): ?>Dependências da IA não instaladas no servidor (pasta <code>vendor/</code>) — execute <code>composer install</code>. Conteúdos aguardam revisão humana.
+                        <?php elseif (!$iaChaveConfigurada): ?>Chave da API não configurada (<?= admEsc(MODERACAO_PROVEDORES[$cfgIa['provedor']]['env_chave']) ?> ou ia_config.php). Conteúdos aguardam revisão humana.
+                        <?php else: ?>Pré-moderação ativa.<?php endif; ?>
+                    </strong>
+                    <span>Provedor: <?= admEsc(MODERACAO_PROVEDORES[$cfgIa['provedor']]['nome']) ?><?= !empty($cfgIa['nivel_gratuito']) ? ' (nível gratuito)' : '' ?> · Modelo: <?= admEsc($cfgIa['modelo']) ?> · Versão: <?= admEsc(moderacaoVersaoAnalise($cfgIa)) ?> · Limite diário: <?= (int) $cfgIa['limite_diario'] ?> análises</span>
+                </div>
+            </div>
+
+            <div class="adm-ia-kpis">
+                <div class="adm-ia-kpi"><span>Análises</span><strong><?= (int) $ma['total'] ?></strong><em><?= (int) $ma['concluidas'] ?> concluídas · <?= (int) $ma['erros'] ?> com erro</em></div>
+                <div class="adm-ia-kpi"><span>Recusa automática</span><strong><?= $fmtPct($metricasIa['taxa_recusa_auto']) ?></strong><em><?= (int) $ma['recusas_auto'] ?> recusas · <?= (int) $ma['sinalizados'] ?> suspeitos</em></div>
+                <div class="adm-ia-kpi"><span>Concordância IA × ADM</span><strong><?= $fmtPct($metricasIa['taxa_concordancia']) ?></strong><em><?= (int) $md['comparaveis'] ?> decisões comparáveis</em></div>
+                <div class="adm-ia-kpi"><span>Falsos positivos</span><strong><?= (int) $md['falsos_positivos'] ?></strong><em>recusas da IA revertidas</em></div>
+                <div class="adm-ia-kpi"><span>Violações não vistas</span><strong><?= (int) $md['violacoes_nao_identificadas'] ?></strong><em>"sem violação" recusados pela ADM</em></div>
+                <div class="adm-ia-kpi"><span>Custo estimado</span><strong>US$ <?= number_format((float) $ma['custo_usd'], 4, ',', '.') ?></strong><em><?= number_format((int) $ma['tokens_entrada'] + (int) $ma['tokens_saida'], 0, ',', '.') ?> tokens · média <?= $ma['duracao_media_ms'] ? number_format($ma['duracao_media_ms'] / 1000, 1, ',', '.') . ' s' : '—' ?></em></div>
+            </div>
+
+            <div class="adm-ia-paineis">
+                <div class="adm-ia-painel glass-card">
+                    <h3>Categorias com mais falsos positivos</h3>
+                    <?php if (empty($metricasIa['categorias_falso_positivo'])): ?>
+                        <p class="adm-meta-suave">Nenhuma reversão registrada no período.</p>
+                    <?php else: ?>
+                        <ul class="adm-ia-lista">
+                            <?php foreach ($metricasIa['categorias_falso_positivo'] as $cat => $n): ?>
+                                <li><span><?= admEsc(moderacaoRotuloCategoria($cat)) ?></span><strong><?= (int) $n ?></strong></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </div>
+                <div class="adm-ia-painel glass-card">
+                    <h3>Por versão de prompt e modelo</h3>
+                    <?php if (empty($metricasIa['por_versao'])): ?>
+                        <p class="adm-meta-suave">Nenhuma análise no período.</p>
+                    <?php else: ?>
+                        <ul class="adm-ia-lista">
+                            <?php foreach ($metricasIa['por_versao'] as $v): ?>
+                                <li><span><?= admEsc($v['versao_prompt']) ?> · <?= admEsc($v['modelo']) ?></span><strong><?= (int) $v['analises'] ?> análises · <?= (int) $v['recusas'] ?> recusas · <?= (int) $v['erros'] ?> erros</strong></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </div>
+                <div class="adm-ia-painel glass-card">
+                    <h3>Fila de moderação agora</h3>
+                    <ul class="adm-ia-lista">
+                        <?php foreach (MODERACAO_STATUS as $st => $rot): ?>
+                            <li><span><?= admEsc($rot['adm']) ?></span><strong><?= (int) ($metricasIa['fila'][$st] ?? 0) ?></strong></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </div>
         </section>
 
         <!-- =======================================================
@@ -569,14 +747,14 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                 </div>
                 <div>
                     <button type="button" class="btn-adm-primary" id="btn-novo-topico-tab">
-                        + Adicionar Novo Tópico
+                        <?= admIcone('mais') ?> Adicionar Novo Tópico
                     </button>
                 </div>
             </div>
 
             <?php if (empty($topicos)): ?>
                 <div class="adm-empty-state glass-card">
-                    <span class="empty-icon">🪐</span>
+                    <span class="empty-icon"><?= admIcone('planeta') ?></span>
                     <h3>Nenhum tópico cadastrado</h3>
                     <p>Cadastre tópicos para que os artigos possam ser organizados.</p>
                 </div>
@@ -584,19 +762,19 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                 <div class="adm-topics-grid">
                     <?php foreach ($topicos as $top): ?>
                         <div class="adm-topic-card glass-card">
-                            <div class="adm-topic-img-wrap" style="background-image: url('../<?= htmlspecialchars($top['imgCard']) ?>');">
-                                <span class="adm-topic-cat-badge"><?= htmlspecialchars($top['tipoTopic']) ?></span>
+                            <div class="adm-topic-img-wrap" style="background-image: url('<?= admEsc(urlImagemAdm($top['imgCard'])) ?>');">
+                                <span class="adm-topic-cat-badge"><?= admEsc($top['tipoTopic']) ?></span>
                             </div>
                             <div class="adm-topic-body">
-                                <h3><?= htmlspecialchars($top['nameTopic']) ?></h3>
-                                <p><?= htmlspecialchars($top['descTopic']) ?></p>
+                                <h3 class="adm-texto-quebravel"><?= admEsc($top['nameTopic']) ?></h3>
+                                <p class="adm-texto-quebravel"><?= admEsc($top['descTopic']) ?></p>
                             </div>
                             <div class="adm-topic-actions">
-                                <a href="editaCard.php?id=<?= htmlspecialchars($top['id']) ?>" class="btn-adm-outline">
-                                    ✏️ Editar
+                                <a href="editaCard.php?id=<?= (int) $top['id'] ?>" class="btn-adm-outline">
+                                    <?= admIcone('lapis') ?> Editar
                                 </a>
-                                <button class="btn-adm-danger btn-excluir-topico" data-id="<?= htmlspecialchars($top['id']) ?>" data-nome="<?= htmlspecialchars($top['nameTopic']) ?>">
-                                    🗑️ Excluir
+                                <button class="btn-adm-danger btn-excluir-topico" data-id="<?= (int) $top['id'] ?>" data-nome="<?= admEsc($top['nameTopic']) ?>">
+                                    <?= admIcone('lixeira') ?> Excluir
                                 </button>
                             </div>
                         </div>
@@ -610,48 +788,67 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
          MODAL 1: ANÁLISE DE DENÚNCIA
     ======================================================= -->
     <div id="modalDenuncia" class="modal-overlay hidden">
-        <div class="modal-content glass-card adm-modal-box">
+        <div class="modal-content glass-card adm-modal-box adm-modal-largo">
             <div class="modal-header adm-modal-header">
                 <div>
                     <h3 id="modal-denuncia-header-title">Analisar Denúncia</h3>
-                    <span class="adm-modal-subtitle">Revise os detalhes e decida a ação cabível</span>
+                    <span class="adm-modal-subtitle" id="modal-denuncia-subtitle">Revise os detalhes e decida a ação cabível</span>
                 </div>
                 <button class="close-btn" id="fecharModalDenuncia" aria-label="Fechar">&times;</button>
             </div>
 
             <div class="modal-body adm-modal-body">
-                <div class="adm-modal-details-grid">
-                    <div class="adm-detail-box">
-                        <span class="detail-label">Usuário Denunciado:</span>
-                        <strong class="adm-info-user" id="modal-denunciado-val">...</strong>
-                        <span class="detail-sub" id="modal-denunciado-email">...</span>
-                    </div>
-                    <div class="adm-detail-box">
-                        <span class="detail-label">Denunciante:</span>
-                        <span id="modal-denunciante-val">...</span>
-                    </div>
-                    <div class="adm-detail-box">
-                        <span class="detail-label">Categoria:</span>
-                        <span class="adm-cat-tag" id="modal-categoria-val">...</span>
-                    </div>
-                    <div class="adm-detail-box">
-                        <span class="detail-label">Tipo do Alvo:</span>
-                        <span id="modal-tipoalvo-val">...</span>
-                    </div>
-                </div>
+                <div id="modal-den-estado" class="adm-estado hidden" role="status"></div>
 
-                <div class="adm-reason-box adm-modal-reason">
-                    <span class="detail-label">Motivo Relatado pelo Usuário:</span>
-                    <p id="modal-motivo-val">...</p>
+                <div id="modal-den-conteudo">
+                    <div class="adm-modal-details-grid">
+                        <div class="adm-detail-box">
+                            <span class="detail-label" id="modal-denunciado-label">Usuário Denunciado:</span>
+                            <div class="adm-pessoa">
+                                <img id="modal-denunciado-foto" src="../img/user-profile-default.jpg" alt="" class="adm-mini-avatar" />
+                                <div class="adm-pessoa-info">
+                                    <strong class="adm-info-user" id="modal-denunciado-val">...</strong>
+                                    <span class="detail-sub" id="modal-denunciado-email">...</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="adm-detail-box">
+                            <span class="detail-label">Denunciante:</span>
+                            <div class="adm-pessoa">
+                                <img id="modal-denunciante-foto" src="../img/user-profile-default.jpg" alt="" class="adm-mini-avatar adm-mini-avatar-neutro" />
+                                <span id="modal-denunciante-val" class="adm-pessoa-nome">...</span>
+                            </div>
+                        </div>
+                        <div class="adm-detail-box">
+                            <span class="detail-label">Motivo:</span>
+                            <span class="adm-cat-tag" id="modal-categoria-val">...</span>
+                        </div>
+                        <div class="adm-detail-box">
+                            <span class="detail-label">Tipo do Alvo / Data:</span>
+                            <span id="modal-tipoalvo-val">...</span>
+                            <span class="detail-sub" id="modal-data-val">...</span>
+                        </div>
+                    </div>
+
+                    <div class="adm-reason-box adm-modal-reason">
+                        <span class="detail-label">Descrição complementar:</span>
+                        <p id="modal-motivo-val" class="adm-texto-quebravel">...</p>
+                    </div>
+
+                    <div id="modal-den-publicacao" class="adm-conteudo-denunciado hidden"></div>
                 </div>
             </div>
 
             <div class="adm-modal-footer">
+                <a id="modal-den-link" class="btn-adm-outline hidden" href="#" target="_blank" rel="noopener">
+                    <?= admIcone('externo') ?> <span id="modal-den-link-texto">Visualizar publicação</span>
+                </a>
+                <span class="adm-footer-spacer"></span>
                 <button type="button" class="btn-adm-danger" id="btn-recusar-denuncia">
-                    ✖ Recusar Denúncia
+                    <?= admIcone('x') ?> Recusar Denúncia
                 </button>
                 <button type="button" class="btn-adm-primary" id="btn-abrir-resolucao">
-                    ⚖️ Resolver Denúncia
+                    <?= admIcone('balanca') ?> <span class="js-rotulo">Resolver Denúncia</span>
                 </button>
             </div>
         </div>
@@ -679,7 +876,7 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                         <input type="radio" name="acaoResolucao" value="aviso_email" checked />
                         <div class="radio-card-content">
                             <div class="radio-header">
-                                <span class="radio-icon">✉️</span>
+                                <span class="radio-icon"><?= admIcone('email') ?></span>
                                 <strong>Opção 1 — Enviar aviso por e-mail</strong>
                             </div>
                             <p>Envia uma advertência oficial orientando o usuário sobre a conduta. <strong>Não aplica banimento.</strong></p>
@@ -691,7 +888,7 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                         <input type="radio" name="acaoResolucao" value="banir_permanente" />
                         <div class="radio-card-content">
                             <div class="radio-header">
-                                <span class="radio-icon">🔨</span>
+                                <span class="radio-icon"><?= admIcone('proibido') ?></span>
                                 <strong>Opção 2 — Banimento permanente</strong>
                             </div>
                             <p>Suspende a conta indefinidamente sem data de término. O acesso só poderá ser restaurado por um administrador.</p>
@@ -703,11 +900,11 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                         <input type="radio" name="acaoResolucao" value="banir_personalizado" id="radio-ban-personalizado" />
                         <div class="radio-card-content">
                             <div class="radio-header">
-                                <span class="radio-icon">⏱️</span>
+                                <span class="radio-icon"><?= admIcone('relogio') ?></span>
                                 <strong>Opção 3 — Banimento personalizado</strong>
                             </div>
                             <p>Define uma data específica de término. Após o período, <strong>o usuário recupera o acesso automaticamente</strong>.</p>
-                            
+
                             <!-- Campo dinâmico de data -->
                             <div id="campo-data-personalizada" class="campo-data-ban hidden">
                                 <label for="dataFimResolucao" class="detail-label">Data e Horário de Término (Desbanimento Automático):</label>
@@ -753,7 +950,10 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                     <label class="adm-radio-card">
                         <input type="radio" name="manualTipoBan" value="permanente" checked />
                         <div class="radio-card-content">
-                            <strong>🔨 Banimento Permanente</strong>
+                            <div class="radio-header">
+                                <span class="radio-icon"><?= admIcone('proibido') ?></span>
+                                <strong>Banimento Permanente</strong>
+                            </div>
                             <p>Sem data de expiração definida.</p>
                         </div>
                     </label>
@@ -761,7 +961,10 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                     <label class="adm-radio-card">
                         <input type="radio" name="manualTipoBan" value="temporario" id="radio-manual-temp" />
                         <div class="radio-card-content">
-                            <strong>⏱️ Banimento Temporário</strong>
+                            <div class="radio-header">
+                                <span class="radio-icon"><?= admIcone('relogio') ?></span>
+                                <strong>Banimento Temporário</strong>
+                            </div>
                             <p>Expira automaticamente na data selecionada.</p>
                             <div id="campo-data-manual" class="campo-data-ban hidden">
                                 <label for="manualDataFim" class="detail-label">Data e Hora de Desbanimento:</label>
@@ -788,23 +991,53 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
          MODAL 4: VISUALIZAÇÃO DE CONTEÚDO (POST/ARTIGO)
     ======================================================= -->
     <div id="modalVisualizacao" class="modal-overlay hidden">
-        <div class="modal-content glass-card adm-modal-box">
+        <div class="modal-content glass-card adm-modal-box adm-modal-largo">
             <div class="modal-header adm-modal-header">
-                <div>
-                    <h3 id="vis-modal-title">Visualização</h3>
+                <div class="adm-modal-header-texto">
+                    <h3 id="vis-modal-title" class="adm-texto-quebravel">Visualização</h3>
                     <span class="adm-modal-subtitle" id="vis-modal-meta">...</span>
                 </div>
                 <button class="close-btn" id="fecharModalVis" aria-label="Fechar">&times;</button>
             </div>
 
-            <div class="modal-body adm-modal-body">
-                <div id="vis-modal-body-content" class="adm-full-content-box">
-                    ...
-                </div>
+            <div class="modal-body adm-modal-body" id="vis-modal-body-content">
+                ...
             </div>
 
             <div class="adm-modal-footer">
+                <a id="vis-modal-link" class="btn-adm-outline hidden" href="#" target="_blank" rel="noopener">
+                    <?= admIcone('externo') ?> Abrir publicação
+                </a>
+                <span class="adm-footer-spacer"></span>
                 <button type="button" class="btn-adm-ghost" id="btn-fechar-vis">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL: DECISÃO DE MODERAÇÃO (aprovar / reprovar / reverter IA)
+    ======================================================= -->
+    <div id="modalDecisaoModeracao" class="modal-overlay hidden">
+        <div class="modal-content glass-card adm-modal-box">
+            <div class="modal-header adm-modal-header">
+                <div class="adm-modal-header-texto">
+                    <h3 id="decisao-titulo">Decisão de moderação</h3>
+                    <span class="adm-modal-subtitle adm-texto-quebravel" id="decisao-subtitulo"></span>
+                </div>
+                <button class="close-btn" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="modal-body adm-modal-body">
+                <div id="decisao-aviso" class="adm-aviso-indisponivel hidden"></div>
+                <div class="adm-form-group">
+                    <label for="decisao-justificativa" class="detail-label" id="decisao-rotulo">Justificativa</label>
+                    <textarea id="decisao-justificativa" class="adm-textarea" rows="4" maxlength="500"></textarea>
+                    <span class="adm-meta-line" id="decisao-ajuda"></span>
+                </div>
+                <div id="decisao-erro" class="adm-estado adm-estado-erro hidden" role="alert"></div>
+            </div>
+            <div class="adm-modal-footer">
+                <button type="button" class="btn-adm-ghost" id="decisao-cancelar">Cancelar</button>
+                <button type="button" class="btn-adm-primary" id="decisao-confirmar">Confirmar</button>
             </div>
         </div>
     </div>
@@ -838,11 +1071,11 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
                     <div class="adm-form-group">
                         <label for="topicType" class="detail-label">Categoria do Tópico:</label>
                         <select id="topicType" name="type" class="adm-input" required>
-                            <option value="planets">🪐 Planetas (Planets)</option>
-                            <option value="stars">⭐ Estrelas (Stars)</option>
-                            <option value="galaxies">🚀 Galáxias (Galaxies)</option>
-                            <option value="cosmology">💥 Cosmologia (Cosmology)</option>
-                            <option value="other">🔭 Outros (Other)</option>
+                            <option value="planets">Planetas (Planets)</option>
+                            <option value="stars">Estrelas (Stars)</option>
+                            <option value="galaxies">Galáxias (Galaxies)</option>
+                            <option value="cosmology">Cosmologia (Cosmology)</option>
+                            <option value="other">Outros (Other)</option>
                         </select>
                     </div>
 

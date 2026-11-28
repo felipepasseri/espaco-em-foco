@@ -7,3 +7,17 @@ contexto.md
 mail_config.php
 DATABASE.sql
 prompt.md
+
+# Pré-moderação por IA
+ia_config.php
+vendor/
+moderacao/avaliacao/resultados/
+
+# Arquivos enviados pelos usuários (conteúdo dos usuários; os já versionados continuam no repositório)
+img/uploads/
+
+# Segredos e credenciais em geral
+.env
+.env.*
+*.pem
+*.key

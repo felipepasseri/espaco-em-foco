@@ -4,6 +4,7 @@
 @import url(css/topics.css);
 @import url(css/about.css);
 @import url(css/team.css);
+@import url(css/equipe-modal.css);
 @import url(css/pre-footer.css);
 @import url(css/footer.css);
 @import url(login/login.css);
@@ -14,3 +15,5 @@
 @import url(css/post.css);
 @import url(css/create-post.css);
 @import url(css/create-article.css);
+@import url(css/selo-admin.css);
+@import url(css/minhas-publicacoes.css);

@@ -8,6 +8,7 @@ if (!isset($_SESSION['user'])) {
 }
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
 
 $email = $_SESSION['user'];
 $type = $_GET['type'] ?? 'all'; // all, liked, repost
@@ -56,7 +57,7 @@ try {
     $sql = "
         SELECT pf.id, pf.nome_usuario_post, pf.topic_post, pf.titulo_post, pf.desc_post, 
                pf.likes_post, pf.deslikes_post, pf.reposts, pf.created_at,
-               u.fotoPerfil, u.nome, u.sobrenome,
+               u.fotoPerfil, u.nome, u.sobrenome, " . sqlEhAdmin('u.email') . " AS is_admin,
                (SELECT img_caminho FROM imgs_post WHERE id_post = pf.id LIMIT 1) as primeira_img
         FROM postagens_forum pf
         $joinClause

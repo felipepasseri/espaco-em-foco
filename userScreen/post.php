@@ -7,8 +7,12 @@ if (!isset($_SESSION['user'])) {
 require_once __DIR__ . '/../login/verify-user.php';
 $userroles = verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../sanitizar-html.php';
+require_once __DIR__ . '/user-functions.php'; // sqlEhAdmin(), seloAdminHtml()
 
-$postId = $_GET['id'] ?? null;
+// Inteiro validado: o id é impresso em atributos HTML (data-post-id) e o MySQL
+// converteria "2\"><script>" para 2, abrindo espaço para XSS refletido.
+$postId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if (!$postId) {
   header("Location: community.php");
   exit();
@@ -26,6 +30,7 @@ try {
   // Busca o post
   $stmtPost = $pdo->prepare("
     SELECT pf.*, u.fotoPerfil, u.nome, u.sobrenome,
+           " . sqlEhAdmin('u.email') . " AS is_admin,
            COALESCE(ul.userlevel, 1) as userlevel,
            COALESCE(up.userpoints, 0) as userpoints,
            (SELECT COUNT(*) FROM userfollowers WHERE emailFollowed = u.email) AS total_followers,
@@ -88,6 +93,8 @@ try {
   <meta name="description" content="<?= htmlspecialchars(mb_strimwidth(strip_tags($post['desc_post']), 0, 160, '...')) ?>" />
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../css/post.css" />
+  <script src="../scripts/selo-admin.js" defer></script>
+  <script src="../scripts/enviar-denuncia.js" defer></script>
   <script src="../scripts/post.js" defer></script>
 </head>
 
@@ -110,6 +117,7 @@ try {
         <img src="../<?= htmlspecialchars($fotoPerfil) ?>" alt="Perfil" class="post-author-avatar" />
         <div class="post-author-info">
           <span class="post-author-username hover-trigger"
+                data-admin="<?= !empty($post['is_admin']) ? '1' : '0' ?>" data-selo="servidor"
                 data-avatar="../<?= htmlspecialchars($fotoPerfil) ?>" data-user="<?= htmlspecialchars($post['nome_usuario_post']) ?>"
                 data-name="<?= htmlspecialchars($post['nome'] . ' ' . $post['sobrenome']) ?>"
                 data-level="<?= $post['userlevel'] ?>" data-xp="<?= $post['userpoints'] ?>"
@@ -118,7 +126,7 @@ try {
                 data-isfollowing="<?= $post['estou_seguindo'] ?>"
                 data-isme="<?= $post['nome_usuario_post'] === $myUsername ? 'true' : 'false' ?>">
             <?= htmlspecialchars($post['nome_usuario_post']) ?>
-          </span>
+          </span><?= !empty($post['is_admin']) ? seloAdminHtml('sm') : '' ?>
           <span class="post-author-time"><?= tempoRelativo($post['created_at']) ?></span>
         </div>
         <span class="post-topic-badge"><?= htmlspecialchars($post['topic_post']) ?></span>
@@ -127,7 +135,7 @@ try {
       <h1 class="post-title"><?= htmlspecialchars($post['titulo_post']) ?></h1>
 
       <div class="post-content">
-        <?= $post['desc_post'] ?>
+        <?= sanitizarHtmlPost($post['desc_post']) ?>
       </div>
 
       <!-- Carrossel de Imagens -->
@@ -164,10 +172,12 @@ try {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           <span id="count-reposts"><?= $post['reposts'] ?></span>
         </button>
+        <?php if ($post['nome_usuario_post'] !== $myUsername): ?>
         <button class="interaction-btn report-interaction-btn" id="btn-denunciar-post">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
           Denunciar
         </button>
+        <?php endif; ?>
       </div>
 
     </article>
@@ -203,8 +213,8 @@ try {
         </div>
         <div class="modal-body report-modal-body">
           <form id="report-post-form">
-            <input type="hidden" name="nome_usuario_alvo" value="<?= htmlspecialchars($post['nome_usuario_post']) ?>" />
             <input type="hidden" name="tipo_alvo" value="post" />
+            <input type="hidden" name="id_post" value="<?= (int) $post['id'] ?>" />
 
             <label class="report-label">Motivo da denúncia</label>
             <select name="categoria" class="report-select" required>
@@ -217,7 +227,9 @@ try {
             </select>
 
             <label class="report-label">Descrição</label>
-            <textarea name="motivo" class="report-textarea" placeholder="Descreva o motivo da denúncia..." required></textarea>
+            <textarea name="motivo" class="report-textarea" placeholder="Descreva o motivo da denúncia..." maxlength="400" required></textarea>
+
+            <div class="report-feedback hidden" role="status" aria-live="polite"></div>
 
             <button type="submit" class="btn-action btn-seguir report-submit-btn">Enviar Denúncia</button>
           </form>
@@ -231,7 +243,7 @@ try {
         <div class="hc-profile-info">
           <img id="hc-avatar" src="" alt="Avatar">
           <div class="hc-names">
-            <span id="hc-username"></span>
+            <span class="nome-com-selo"><span id="hc-username"></span><span id="hc-admin-badge" hidden></span></span>
             <span id="hc-fullname"></span>
           </div>
         </div>

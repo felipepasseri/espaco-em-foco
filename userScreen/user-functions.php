@@ -112,3 +112,42 @@ function getCamadaPorXP($pdo, $xpTotal)
 
     return $camada;
 }
+
+
+/* =========================================================================
+   SELO DE ADMINISTRADOR
+   A identificação vem SEMPRE do banco (userroles.codTypeRoles = 1). O frontend
+   apenas exibe o que o backend informou (campo is_admin / data-admin); nada que
+   o cliente envie é usado para decidir quem é administrador.
+   O desenho do selo é o mesmo em scripts/selo-admin.js (manter os paths iguais).
+   ========================================================================= */
+
+const SELO_ADMIN_PATH_ESCUDO = 'M12 2.5l7.5 3.2v5.6c0 4.6-3.1 8.8-7.5 10.2c-4.4-1.4-7.5-5.6-7.5-10.2V5.7z';
+const SELO_ADMIN_PATH_CHECK = 'M8.6 12.2l2.4 2.4l4.6-4.8';
+
+/** Expressão SQL reutilizável: 1 se o e-mail da coluna informada pertence a um administrador. */
+function sqlEhAdmin(string $colunaEmail): string
+{
+    return "EXISTS(SELECT 1 FROM userroles ur_adm WHERE ur_adm.emailRoles = {$colunaEmail} AND ur_adm.codTypeRoles = 1)";
+}
+
+function usuarioEhAdmin(PDO $pdo, string $email): bool
+{
+    $stmt = $pdo->prepare('SELECT 1 FROM userroles WHERE emailRoles = ? AND codTypeRoles = 1 LIMIT 1');
+    $stmt->execute([$email]);
+    return (bool) $stmt->fetchColumn();
+}
+
+/**
+ * HTML do selo (ícone SVG com path + tooltip "Administrador").
+ * Focável para que o tooltip também apareça no toque em dispositivos móveis.
+ */
+function seloAdminHtml(string $tamanho = 'md'): string
+{
+    $tamanho = in_array($tamanho, ['sm', 'md', 'lg'], true) ? $tamanho : 'md';
+    return '<span class="selo-admin selo-admin-' . $tamanho . '" tabindex="0" role="img" aria-label="Administrador" data-tooltip="Administrador">'
+        . '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        . '<path class="selo-admin-escudo" d="' . SELO_ADMIN_PATH_ESCUDO . '"/>'
+        . '<path class="selo-admin-check" d="' . SELO_ADMIN_PATH_CHECK . '"/>'
+        . '</svg></span>';
+}

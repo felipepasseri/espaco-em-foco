@@ -1,57 +1,46 @@
 <?php
+/**
+ * Registro de denúncias (posts e perfis).
+ * Contrato JSON mantido: { success: bool, error?: string, message?: string }
+ * Regras de negócio em /denuncia-regras.php.
+ */
 session_start();
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
+
+function responderDenuncia(int $status, array $corpo): void
+{
+    http_response_code($status);
+    echo json_encode($corpo, JSON_UNESCAPED_UNICODE);
+    exit();
+}
 
 if (!isset($_SESSION['user'])) {
-    echo json_encode(['success' => false, 'error' => 'Usuário não autenticado']);
-    exit();
+    responderDenuncia(401, ['success' => false, 'error' => 'Sua sessão expirou. Faça login novamente.']);
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    responderDenuncia(405, ['success' => false, 'error' => 'Método não permitido.']);
 }
 
 require_once __DIR__ . '/../login/verify-user.php';
-verificarUsuario($_SESSION['user']);
+verificarUsuario($_SESSION['user']); // usuários banidos recebem 403 JSON aqui
 
 require_once __DIR__ . '/../config.php';
-
-$me = $_SESSION['user'];
-
-// Aceita tanto JSON quanto multipart/form-data
-$motivo = $_POST['motivo'] ?? null;
-$nomeUsuarioAlvo = $_POST['nome_usuario_alvo'] ?? null;
-$tipoAlvo = $_POST['tipo_alvo'] ?? null;
-$categoria = $_POST['categoria'];
-
-if (!$motivo || !$nomeUsuarioAlvo || !$tipoAlvo) {
-    echo json_encode(['success' => false, 'error' => 'Dados incompletos']);
-    exit();
-}
+require_once __DIR__ . '/../denuncia-regras.php';
 
 try {
-    $pdo = getDB();
+    $dados = validarEntradaDenuncia($_POST);
+    $idDenuncia = registrarDenuncia(getDB(), $_SESSION['user'], $dados);
 
-    // Pega o nomeDeUsuario do denunciante
-    $stmtMe = $pdo->prepare("SELECT nomeDeUsuario FROM user WHERE email = :email");
-    $stmtMe->execute(['email' => $me]);
-    $meuUsername = $stmtMe->fetchColumn();
-
-    if (!$meuUsername) {
-        echo json_encode(['success' => false, 'error' => 'Usuário denunciante não encontrado']);
-        exit();
-    }
-
-    // Insere a denúncia
-    $stmt = $pdo->prepare("
-        INSERT INTO denuncias (nome_usuario_denunciante, nome_usuario_alvo, tipo_alvo, categoria_denuncia, motivo, status)
-        VALUES (:denunciante, :alvo, :tipo_alvo, :categoria_denuncia, :motivo, 'Em Análise')
-    ");
-    $stmt->execute([
-        'denunciante' => $meuUsername,
-        'alvo' => $nomeUsuarioAlvo,
-        'tipo_alvo' => $tipoAlvo,
-        'categoria_denuncia' => $categoria,
-        'motivo' => $motivo
+    responderDenuncia(201, [
+        'success' => true,
+        'id' => $idDenuncia,
+        'message' => 'Denúncia enviada com sucesso! Ela será analisada por um administrador.',
     ]);
-
-    echo json_encode(['success' => true]);
-} catch (PDOException $e) {
-    echo json_encode(['success' => false, 'error' => 'Erro interno' . $e->getMessage()]);
+} catch (DenunciaException $e) {
+    responderDenuncia($e->getStatusHttp(), ['success' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    // Detalhes técnicos apenas no log do servidor
+    error_log('[api-report] ' . get_class($e) . ': ' . $e->getMessage());
+    responderDenuncia(500, ['success' => false, 'error' => 'Não foi possível registrar a denúncia agora. Tente novamente em instantes.']);
 }

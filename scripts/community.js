@@ -95,7 +95,7 @@
                 <img src="${foto}" alt="Perfil" class="post-card-avatar" />
                 <div class="post-card-meta">
                     <span class="post-card-username hover-trigger"
-                          data-avatar="${foto}" data-user="${post.nome_usuario_post}"
+                          data-admin="${SeloAdmin.ehAdmin(post.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${post.nome_usuario_post}"
                           data-name="${post.nome} ${post.sobrenome}" data-level=""
                           data-xp="" data-followers="" data-following=""
                           data-username="${post.nome_usuario_post}" data-isfollowing="0" data-isme="false">
@@ -183,6 +183,7 @@
                         const li = document.createElement('li');
                         li.className = 'friend-item hover-trigger';
                         li.setAttribute('data-avatar', foto);
+                        li.setAttribute('data-admin', SeloAdmin.ehAdmin(friend.is_admin) ? '1' : '0');
                         li.setAttribute('data-user', friend.nomeDeUsuario);
                         li.setAttribute('data-name', `${friend.nome} ${friend.sobrenome}`);
                         li.setAttribute('data-level', friend.userlevel ?? friend.userLevel ?? 1);
@@ -229,7 +230,7 @@
                                 <img src="${foto}" alt="Perfil" class="user-list-avatar">
                                 <div class="user-list-names">
                                     <span class="user-list-username hover-trigger"
-                                          data-avatar="${foto}" data-user="${friend.nomeDeUsuario}"
+                                          data-admin="${SeloAdmin.ehAdmin(friend.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${friend.nomeDeUsuario}"
                                           data-name="${friend.nome} ${friend.sobrenome}" data-level="${friend.userlevel ?? friend.userLevel ?? 1}"
                                           data-xp="${friend.userpoints ?? friend.userPoints ?? 0}" data-followers="${friend.total_followers ?? 0}"
                                           data-following="${friend.total_following ?? 0}"
@@ -262,6 +263,7 @@
             clearTimeout(hoverTimeout);
             document.getElementById('hc-avatar').src = trigger.dataset.avatar || '../img/user-profile-default.jpg';
             document.getElementById('hc-username').innerText = trigger.dataset.user || '';
+            if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name || '';
             document.getElementById('hc-level').innerText = (trigger.dataset.level && trigger.dataset.level !== 'undefined') ? trigger.dataset.level : '1';
             document.getElementById('hc-xp').innerText = formatXP(trigger.dataset.xp);

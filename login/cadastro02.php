@@ -66,18 +66,20 @@ $criar = new Criar($pdo);
 $criou = $criar->cadastro($emailSign, $nameSign, $lastNameSign, $senha_cripto);
 
 if ($criou) {
-    // Cadastro ok, tenta enviar o e-mail de verificação
-    $enviouEmail = enviarEmailConfirmacao($pdo, $emailSign);
-    
+    // Cadastro ok, tenta enviar o e-mail de verificação.
+    // ResultadoVerificacao::enviado() só é verdadeiro quando o SMTP aceitou a mensagem
+    // (antes, uma mensagem de erro em string era tratada como sucesso).
+    $resultadoEmail = enviarEmailConfirmacao($pdo, $emailSign);
+
     $_SESSION['email_verificacao'] = $emailSign; // Mantém a sessão do email para reenvios, etc.
-    
-    if ($enviouEmail) {
+
+    if ($resultadoEmail->enviado()) {
         header("Location: finalizarCadastro/cadastro03.php?sucesso=1");
     } else {
         header("Location: finalizarCadastro/cadastro03.php?erro_email=1");
     }
     exit;
 } else {
-    ob_clean();
     header("Location: login.php?errocad=1");
+    exit;
 }

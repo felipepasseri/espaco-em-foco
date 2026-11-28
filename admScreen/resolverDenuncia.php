@@ -13,7 +13,7 @@ if (!isset($_SESSION['user'])) {
 
 require_once '../config.php';
 require_once '../login/verify-user.php';
-require_once '../email.php';
+require_once __DIR__ . '/../email.php'; // serviço central de e-mail (mandarEmail)
 
 try {
     $pdo = getDB();

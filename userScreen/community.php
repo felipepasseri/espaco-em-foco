@@ -7,10 +7,8 @@ if (!isset($_SESSION['user'])) {
 require_once __DIR__ . '/../login/verify-user.php';
 require_once __DIR__ . '/../config.php';
 
+// Administradores também acessam a área comum (ver home-user.php)
 $userroles = verificarUsuario($_SESSION['user']);
-if ($userroles['codTypeRoles'] == 1) {
-  header("Location: ../admScreen/home-adm.php");
-}
 ?>
 <!doctype html>
 <html lang="pt-br">
@@ -22,6 +20,7 @@ if ($userroles['codTypeRoles'] == 1) {
   <meta name="description" content="Fórum da comunidade Espaço em Foco - Discuta sobre astronomia e espaço" />
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../css/community.css" />
+  <script src="../scripts/selo-admin.js" defer></script>
   <script src="../scripts/community.js" defer></script>
 </head>
 
@@ -131,7 +130,7 @@ if ($userroles['codTypeRoles'] == 1) {
         <div class="hc-profile-info">
           <img id="hc-avatar" src="" alt="Avatar">
           <div class="hc-names">
-            <span id="hc-username"></span>
+            <span class="nome-com-selo"><span id="hc-username"></span><span id="hc-admin-badge" hidden></span></span>
             <span id="hc-fullname"></span>
           </div>
         </div>

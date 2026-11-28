@@ -5,10 +5,8 @@ if (!isset($_SESSION['user'])) {
   exit();
 }
 require_once __DIR__ . '/../login/verify-user.php';
+// Administradores também acessam a área comum (ver home-user.php)
 $userroles = verificarUsuario($_SESSION['user']);
-if ($userroles['codTypeRoles'] == 1) {
-  header("Location: ../admScreen/home-adm.php");
-}
 ?>
 <!doctype html>
 <html lang="pt-br">

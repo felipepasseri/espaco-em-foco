@@ -1,0 +1,14 @@
+{
+    "name": "espaco-em-foco/plataforma",
+    "description": "Espaço em Foco — plataforma educacional gamificada de astronomia",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "anthropic-ai/sdk": "^1.14",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

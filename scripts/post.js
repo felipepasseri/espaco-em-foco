@@ -133,7 +133,7 @@
             <div class="comment-header">
                 <img src="${foto}" alt="Perfil" class="comment-avatar" />
                 <span class="comment-username hover-trigger"
-                      data-avatar="${foto}" data-user="${comment.nome_usuario}"
+                      data-admin="${SeloAdmin.ehAdmin(comment.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${comment.nome_usuario}"
                       data-name="${comment.nome} ${comment.sobrenome}"
                       data-level="${comment.userlevel ?? comment.userLevel ?? 1}" data-xp="${comment.userpoints ?? comment.userPoints ?? 0}"
                       data-followers="${comment.total_followers ?? 0}" data-following="${comment.total_following ?? 0}"
@@ -294,6 +294,7 @@
     // 4. DENÚNCIA DO POST
     // ==========================================
     document.getElementById('btn-denunciar-post')?.addEventListener('click', () => {
+        window.limparFeedbackDenuncia?.(document.getElementById('report-post-form'));
         reportModal.classList.remove('hidden');
     });
 
@@ -305,26 +306,10 @@
         if (e.target === reportModal) reportModal.classList.add('hidden');
     });
 
+    // Envio centralizado em scripts/enviar-denuncia.js (validação, feedback e erros)
     document.getElementById('report-post-form')?.addEventListener('submit', function (e) {
         e.preventDefault();
-        const formData = new FormData(this);
-        const submitBtn = this.querySelector('.report-submit-btn');
-        submitBtn.disabled = true;
-        submitBtn.innerText = 'Enviando...';
-
-        fetch('../api/api-report.php', { method: 'POST', body: formData })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Denúncia enviada com sucesso!');
-                    reportModal.classList.add('hidden');
-                    this.reset();
-                } else {
-                    alert('Erro ao enviar denúncia.');
-                }
-                submitBtn.disabled = false;
-                submitBtn.innerText = 'Enviar Denúncia';
-            });
+        window.enviarDenuncia(this, { aoConcluir: () => reportModal.classList.add('hidden') });
     });
 
     // ==========================================
@@ -336,6 +321,7 @@
             clearTimeout(hoverTimeout);
             document.getElementById('hc-avatar').src = trigger.dataset.avatar || '../img/user-profile-default.jpg';
             document.getElementById('hc-username').innerText = trigger.dataset.user || '';
+            if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name || '';
             document.getElementById('hc-level').innerText = (trigger.dataset.level && trigger.dataset.level !== 'undefined') ? trigger.dataset.level : '1';
             document.getElementById('hc-xp').innerText = formatXP(trigger.dataset.xp);
