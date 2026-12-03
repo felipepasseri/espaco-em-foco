@@ -86,7 +86,9 @@ try {
 
     echo json_encode(['posts' => $posts, 'page' => $page]);
 } catch (PDOException $e) {
-    echo json_encode(['error' => 'Erro interno' . $e->getMessage()]);
+    error_log('[api-community] ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['error' => 'Erro interno ao carregar a comunidade.']);
 }
 
 function tempoRelativo($datetime) {

@@ -4,7 +4,7 @@
  * Todo texto vindo da API é inserido com textContent.
  */
 (function () {
-    const API = '../api/api-minhas-publicacoes.php';
+    const API = URL_BASE + '/api/api-minhas-publicacoes.php';
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const ICONES = {
         pendente: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 6v6l4 2',
@@ -59,7 +59,7 @@
             const itens = (dados && dados[abaAtual]) || [];
             if (!itens.length) {
                 const link = el('a', 'mp-link', abaAtual === 'posts' ? 'Criar uma postagem' : 'Escrever um artigo');
-                link.href = abaAtual === 'posts' ? 'create-post.php' : 'create-article.php';
+                link.href = abaAtual === 'posts' ? URL_BASE + '/userScreen/create-post.php' : URL_BASE + '/userScreen/create-article.php';
                 estado('vazio', abaAtual === 'posts' ? 'Você ainda não enviou nenhum post.' : 'Você ainda não enviou nenhum artigo.', link);
                 return;
             }

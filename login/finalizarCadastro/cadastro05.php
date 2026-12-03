@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 
 // Importe seu arquivo de conexão aqui
@@ -8,7 +9,7 @@ $pdo = getDB();
 
 // Verifica se o usuário está logado (assumindo que $_SESSION['user'] guarda o email do usuário)
 if (!isset($_SESSION['user'])) {
-    header("Location: login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit();
 }
 
@@ -62,7 +63,7 @@ if (!empty($nickname)) {
 
     if ($stmt->rowCount() > 0) {
         // Se já existe, redireciona de volta para a tela de cadastro com o erro
-        header("Location: cadastro03.php?erro=nickname_exists");
+        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro03.php?erro=nickname_exists");
         exit();
     }
 } else {
@@ -106,7 +107,7 @@ $stmtUpdate->bindValue(':email', $emailSessao);
 
 if ($stmtUpdate->execute()) {
     // Sucesso! Redireciona para a home do usuário
-    header("Location: ../../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
 } else {
     echo "Ocorreu um erro ao atualizar o perfil. Tente novamente.";

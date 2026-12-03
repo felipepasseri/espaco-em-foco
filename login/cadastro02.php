@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 class Criar
 {
     private $db;
@@ -43,7 +44,7 @@ class Criar
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit;
 }
 
@@ -74,12 +75,12 @@ if ($criou) {
     $_SESSION['email_verificacao'] = $emailSign; // Mantém a sessão do email para reenvios, etc.
 
     if ($resultadoEmail->enviado()) {
-        header("Location: finalizarCadastro/cadastro03.php?sucesso=1");
+        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro03.php?sucesso=1");
     } else {
-        header("Location: finalizarCadastro/cadastro03.php?erro_email=1");
+        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro03.php?erro_email=1");
     }
     exit;
 } else {
-    header("Location: login.php?errocad=1");
+    header("Location: " . URL_BASE . "/login/login.php?errocad=1");
     exit;
 }

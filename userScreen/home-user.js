@@ -59,7 +59,7 @@ const modal = document.getElementById('follow-modal');
         userListContainer.innerHTML = '<div style="text-align:center; padding: 20px; color: #a09bba;">Carregando...</div>';
         modal.classList.remove('hidden');
 
-        fetch(`../api/api-follow-list.php?type=${type}`)
+        fetch(`${URL_BASE}/api/api-follow-list.php?type=${type}`)
             .then(res => res.json())
             .then(data => renderList(data, type))
             .catch(err => console.error(err));
@@ -73,7 +73,7 @@ const modal = document.getElementById('follow-modal');
         }
 
         users.forEach(user => {
-            const foto = user.fotoPerfil ? `../${user.fotoPerfil}` : '../img/user-profile-default.jpg';
+            const foto = user.fotoPerfil ? `${URL_BASE}/${user.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
             const isFollowing = currentType === 'following' ? 1 : (user.segue_de_volta ? 1 : 0);
             
             const li = document.createElement('li');
@@ -121,7 +121,7 @@ const modal = document.getElementById('follow-modal');
         rankingListContainer.innerHTML = '<div style="text-align:center; padding: 20px; color: #a09bba;">Carregando ranking...</div>';
         myRankingContainer.innerHTML = '';
 
-        fetch(`../api/api-ranking.php?limit=${limit}`)
+        fetch(`${URL_BASE}/api/api-ranking.php?limit=${limit}`)
             .then(res => res.json())
             .then(data => {
                 renderRankingList(data.topUsers, data.me);
@@ -133,7 +133,7 @@ const modal = document.getElementById('follow-modal');
     function renderRankingList(users, me) {
         rankingListContainer.innerHTML = '';
         users.forEach((user) => {
-            const foto = user.fotoPerfil ? `../${user.fotoPerfil}` : '../img/user-profile-default.jpg';
+            const foto = user.fotoPerfil ? `${URL_BASE}/${user.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
             const li = document.createElement('li');
             li.className = 'user-list-item';
             
@@ -177,7 +177,7 @@ const modal = document.getElementById('follow-modal');
     }
 
     function renderMyRanking(me) {
-        const foto = me.fotoPerfil ? `../${me.fotoPerfil}` : '../img/user-profile-default.jpg';
+        const foto = me.fotoPerfil ? `${URL_BASE}/${me.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
         myRankingContainer.innerHTML = `
               <div class="user-list-item" style="padding: 0;">
                 <div class="user-list-info">
@@ -210,7 +210,7 @@ const modal = document.getElementById('follow-modal');
             `;
         }
 
-        fetch('../api/api-camadas.php')
+        fetch(URL_BASE + '/api/api-camadas.php')
             .then(res => res.json())
             .then(data => {
                 if (!data.success) {
@@ -483,7 +483,7 @@ const modal = document.getElementById('follow-modal');
         const originalText = element.innerText;
         element.innerText = '...';
 
-        fetch('../api/api-follow-action.php', {
+        fetch(URL_BASE + '/api/api-follow-action.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action, targetUsername })
@@ -491,6 +491,7 @@ const modal = document.getElementById('follow-modal');
         .then(res => res.json())
         .then(data => {
             if (data.success) {
+                window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
                 if (data.newFollowersCount !== undefined) countSeguidores.innerText = data.newFollowersCount;
                 if (data.newFollowingCount !== undefined) countSeguindo.innerText = data.newFollowingCount;
                 element.disabled = false; 
@@ -606,7 +607,7 @@ const modal = document.getElementById('follow-modal');
         if (trigger) {
             const username = trigger.dataset.username;
             if (username && trigger.dataset.isme !== 'true') {
-                window.location.href = `/userScreen/profile.php?user=${encodeURIComponent(username)}`;
+                window.location.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(username)}`;
             }
         }
     });
@@ -624,32 +625,4 @@ const modal = document.getElementById('follow-modal');
         }
     });
 
-    // ==========================================
-    // 5. NAVBAR SCROLL FUNCIONALIDADE
-    // ==========================================
-    const btnInicio = document.getElementById('nav-inicio');
-    if (btnInicio) {
-        btnInicio.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    }
-
-    const btnMissoes = document.getElementById('nav-missoes');
-    if (btnMissoes) {
-        btnMissoes.addEventListener('click', () => {
-            const missoesSection = document.querySelector('.dashboard-row-2');
-            if (missoesSection) {
-                missoesSection.scrollIntoView({ behavior: 'smooth' });
-            }
-        });
-    }
-
-    const btnTopicos = document.getElementById('nav-topicos');
-    if (btnTopicos) {
-        btnTopicos.addEventListener('click', () => {
-            const topicosSection = document.querySelector('.topics');
-            if (topicosSection) {
-                topicosSection.scrollIntoView({ behavior: 'smooth' });
-            }
-        });
-    }
+    // 5. Navegação do header (Início/Missões/Tópicos): links com âncora tratados por scripts/nav-ancoras.js

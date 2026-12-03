@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../../login/login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit();
 }
 
@@ -18,7 +19,7 @@ $email = $_SESSION['user'];
 $id_topico = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 if ($id_topico === 0) {
-    header("Location: ../home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
 }
 
@@ -60,13 +61,13 @@ try {
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($topico['nameTopic']) ?> - Espaço em Foco</title>
-    <link rel="stylesheet" href="../../global.css" />
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="topic.css" />
-    <script src="../../scripts/index.js" type="module" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/userScreen/topic-screen/topic.css" />
+    <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
 </head>
 
 <body>
@@ -77,9 +78,9 @@ try {
     <main class="topic-page fade-in animate">
         <div class="topic-container">
 
-            <a href="../home-user.php" class="back-link">← Voltar para o Início</a>
+            <a href="<?= URL_BASE ?>/userScreen/home-user.php" class="back-link">← Voltar para o Início</a>
 
-            <header class="topic-banner glass-card" style="background-image: linear-gradient(to right, rgba(11, 7, 34, 0.9), rgba(11, 7, 34, 0.4)), url('/<?= htmlspecialchars($topico['imgCard']) ?>');">
+            <header class="topic-banner glass-card" style="background-image: linear-gradient(to right, rgba(11, 7, 34, 0.9), rgba(11, 7, 34, 0.4)), url('<?= URL_BASE ?>/<?= htmlspecialchars($topico['imgCard']) ?>');">
                 <div class="topic-banner-content">
                     <h1><?= htmlspecialchars($topico['nameTopic']) ?></h1>
                     <p><?= htmlspecialchars($topico['descTopic']) ?></p>
@@ -118,7 +119,7 @@ try {
                                     }
                                 }
                             ?>
-                            <a href="../article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-mission-card <?= $statusClasse ?>" <?= $cooldownEnd ? 'data-cooldown="' . $cooldownEnd . '"' : '' ?>>
+                            <a href="<?= URL_BASE ?>/userScreen/article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-mission-card <?= $statusClasse ?>" <?= $cooldownEnd ? 'data-cooldown="' . $cooldownEnd . '"' : '' ?>>
                                 <div class="mission-info">
                                     <h3 class="mission-title"><?= htmlspecialchars($artigo['titulo']) ?></h3>
                                     <span class="mission-xp">+<?= htmlspecialchars($artigo['xp_recompensa']) ?> XP</span>
@@ -183,6 +184,8 @@ try {
     setInterval(updateCooldowns, 1000);
     updateCooldowns();
     </script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 
 </html>

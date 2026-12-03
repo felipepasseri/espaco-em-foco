@@ -1,12 +1,13 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../index.php");
+    header("Location: " . URL_BASE . "/index.php");
 }
 require_once __DIR__ . '/../login/verify-user.php';
 $userroles = verificarUsuario($_SESSION['user']);
 if ($userroles['codTypeRoles'] == 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
 }
 
 ?>
@@ -15,12 +16,13 @@ if ($userroles['codTypeRoles'] == 0) {
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css" />
-    <script src="../scripts/index.js" type="module" defer></script>
-    <script src="../scripts/apiCardsAdiciona.js" defer></script>
-    <script src="../scripts/adicionaCard.js" type="module" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+    <script src="<?= URL_BASE ?>/scripts/apiCardsAdiciona.js" defer></script>
+    <script src="<?= URL_BASE ?>/scripts/adicionaCard.js" type="module" defer></script>
     <title>Adicionar Card</title>
 </head>
 
@@ -28,7 +30,7 @@ if ($userroles['codTypeRoles'] == 0) {
     <header id="main-header">
         <?php include __DIR__ . "/../navBar.php"; ?>
     </header>
-    <form id="cardForm" method="POST" action="adicionaCard2.php" enctype="multipart/form-data">
+    <form id="cardForm" method="POST" action="<?= URL_BASE ?>/admScreen/adicionaCard2.php" enctype="multipart/form-data">
         <label for="image">Imagem:</label>
         <input type="file" id="image" name="image" required>
 

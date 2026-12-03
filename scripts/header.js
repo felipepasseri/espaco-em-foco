@@ -2,6 +2,11 @@ export default function abrirMenu() {
     const botaoMenu = document.getElementById('hamburger-btn')
     const menuPrincipal = document.getElementById('main-nav-container')
 
+    // O menu principal não existe em algumas telas (ex.: header do painel ADM)
+    if (!menuPrincipal) {
+        return
+    }
+
     if (botaoMenu) {
         botaoMenu.addEventListener('click', () => {
             botaoMenu.classList.toggle('open')

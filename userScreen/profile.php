@@ -1,20 +1,22 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-  header("Location: ../index.php");
+  header("Location: " . URL_BASE . "/index.php");
   exit();
 }
 require_once __DIR__ . '/../login/verify-user.php';
 require_once __DIR__ . '/../config.php';
 require_once 'user-functions.php';
 require_once 'calcularXp.php';
+require_once __DIR__ . '/../conquistas/vitrine.php';
 
 // Administradores também acessam a área comum (ver home-user.php)
 $userroles = verificarUsuario($_SESSION['user']);
 
 $targetUsername = $_GET['user'] ?? null;
 if (!$targetUsername) {
-  header("Location: home-user.php");
+  header("Location: " . URL_BASE . "/userScreen/home-user.php");
   exit();
 }
 
@@ -28,7 +30,7 @@ try {
 
   // Redireciona se o perfil é o próprio
   if ($targetUsername === $myUsername) {
-    header("Location: home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
   }
 
@@ -50,7 +52,7 @@ try {
   $target = $stmtTarget->fetch(PDO::FETCH_ASSOC);
 
   if (!$target) {
-    header("Location: home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
   }
 
@@ -125,23 +127,36 @@ try {
   $bannerPerfil = !empty($target['bannerPerfil']) ? $target['bannerPerfil'] : '';
 
 } catch (PDOException $e) {
-  echo 'Erro: ' . $e->getMessage();
+  // Detalhe técnico só no log do servidor
+  error_log('[profile] ' . $e->getMessage());
+  echo 'Não foi possível carregar este perfil.';
   exit();
+}
+
+// Conquistas do perfil visitado (sem progresso: os valores das métricas são só do dono)
+$catalogoConquistas = null;
+try {
+  $catalogoConquistas = ServicoConquistas::com($pdo)->catalogoDoUsuario($targetEmail, false);
+} catch (Throwable $e) {
+  error_log('[profile] conquistas: ' . $e->getMessage());
 }
 ?>
 <!doctype html>
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Perfil de @<?= htmlspecialchars($target['nomeDeUsuario']) ?> - Espaço em Foco</title>
   <meta name="description" content="Perfil de <?= htmlspecialchars($target['nome'] . ' ' . $target['sobrenome']) ?> no Espaço em Foco" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="../css/profile.css" />
-  <script src="../scripts/selo-admin.js" defer></script>
-  <script src="../scripts/enviar-denuncia.js" defer></script>
-  <script src="../scripts/profile.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <link rel="stylesheet" href="<?= URL_BASE ?>/css/profile.css" />
+  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/enviar-denuncia.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/profile.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </head>
 
 <body>
@@ -159,7 +174,7 @@ try {
     <section class="profile-hero">
       <div class="profile-hero-banner">
         <?php if ($bannerPerfil): ?>
-          <img src="../<?= htmlspecialchars($bannerPerfil) ?>" alt="Banner" class="profile-banner-img" />
+          <img src="<?= URL_BASE ?>/<?= htmlspecialchars($bannerPerfil) ?>" alt="Banner" class="profile-banner-img" />
         <?php else: ?>
           <div class="profile-banner-placeholder"></div>
         <?php endif; ?>
@@ -168,7 +183,7 @@ try {
       <div class="profile-hero-content">
         <div class="profile-hero-left">
           <div class="profile-hero-avatar">
-            <img src="../<?= htmlspecialchars($fotoPerfil) ?>" alt="Foto de Perfil" />
+            <img src="<?= URL_BASE ?>/<?= htmlspecialchars($fotoPerfil) ?>" alt="Foto de Perfil" />
           </div>
           <div class="profile-hero-info">
             <h1 class="profile-hero-name nome-com-selo"><?= htmlspecialchars($target['nome'] . ' ' . $target['sobrenome']) ?><?= !empty($target['is_admin']) ? seloAdminHtml('lg') : '' ?></h1>
@@ -214,27 +229,29 @@ try {
        SEÇÃO 2: CARDS DE STATS
     ========================================= -->
     <section class="profile-stats-grid">
-      <div class="profile-stat-card">
-        <img src="medalha.png" alt="Conquistas" class="profile-stat-icon" />
+      <div class="profile-stat-card" data-conquistas-abrir data-usuario="<?= htmlspecialchars($target['nomeDeUsuario']) ?>" role="button" tabindex="0" style="cursor: pointer;" title="Ver conquistas">
+        <img src="<?= URL_BASE ?>/userScreen/medalha.png" alt="Conquistas" class="profile-stat-icon" />
         <span class="profile-stat-title">Conquistas</span>
-        <span class="profile-stat-value">—</span>
+        <span class="profile-stat-value"><?= $catalogoConquistas ? (int) $catalogoConquistas['desbloqueadas'] . ' / ' . (int) $catalogoConquistas['total'] : '—' ?></span>
       </div>
       <div class="profile-stat-card">
-        <img src="camada.png" alt="Camada" class="profile-stat-icon" />
+        <img src="<?= URL_BASE ?>/userScreen/camada.png" alt="Camada" class="profile-stat-icon" />
         <span class="profile-stat-title">Camada</span>
         <span class="profile-stat-value"><?= htmlspecialchars($targetCamada['nome_camada']) ?></span>
       </div>
       <div class="profile-stat-card">
-        <img src="../img/rank-icon.png" alt="Ranking" class="profile-stat-icon" />
+        <img src="<?= URL_BASE ?>/img/rank-icon.png" alt="Ranking" class="profile-stat-icon" />
         <span class="profile-stat-title">Ranking</span>
         <span class="profile-stat-value ranking-destaque">#<?= $userRank ?></span>
       </div>
       <div class="profile-stat-card">
-        <img src="estrela.png" alt="XP" class="profile-stat-icon" />
+        <img src="<?= URL_BASE ?>/userScreen/estrela.png" alt="XP" class="profile-stat-icon" />
         <span class="profile-stat-title">XP Total</span>
         <span class="profile-stat-value xp-value-small"><?= formatarXP($target['userpoints']) ?></span>
       </div>
     </section>
+
+    <?= $catalogoConquistas ? conquistasVitrineHtml($catalogoConquistas, (string) $target['nomeDeUsuario'], false) : '' ?>
 
     <!-- =========================================
        SEÇÃO 3: ARTIGOS COMPLETADOS
@@ -244,7 +261,7 @@ try {
       <div class="profile-articles-list">
         <?php if (!empty($artigosCompletados)): ?>
           <?php foreach ($artigosCompletados as $artigo): ?>
-            <a href="article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-item article-aprovado">
+            <a href="<?= URL_BASE ?>/userScreen/article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-item article-aprovado">
               <span class="article-name"><?= htmlspecialchars($artigo['titulo']) ?></span>
               <span class="article-xp">+<?= $artigo['xp_recompensa'] ?> XP</span>
             </a>
@@ -301,7 +318,7 @@ try {
       <div class="profile-tab-content active" id="tab-publicacoes">
         <?php if (!empty($publicacoes)): ?>
           <?php foreach ($publicacoes as $post): ?>
-            <a href="post.php?id=<?= $post['id'] ?>" class="profile-post-preview">
+            <a href="<?= URL_BASE ?>/userScreen/post.php?id=<?= $post['id'] ?>" class="profile-post-preview">
               <div class="post-preview-header">
                 <span class="post-preview-topic"><?= htmlspecialchars($post['topic_post']) ?></span>
                 <span class="post-preview-time"><?= htmlspecialchars($post['created_at']) ?></span>
@@ -309,7 +326,7 @@ try {
               <h3 class="post-preview-title"><?= htmlspecialchars($post['titulo_post']) ?></h3>
               <p class="post-preview-desc"><?= htmlspecialchars(mb_strimwidth(strip_tags($post['desc_post']), 0, 150, '...')) ?></p>
               <?php if ($post['primeira_img']): ?>
-                <img src="../<?= htmlspecialchars($post['primeira_img']) ?>" alt="" class="post-preview-img" />
+                <img src="<?= URL_BASE ?>/<?= htmlspecialchars($post['primeira_img']) ?>" alt="" class="post-preview-img" />
               <?php endif; ?>
               <div class="post-preview-stats">
                 <span>👍 <?= $post['likes_post'] ?></span>
@@ -327,7 +344,7 @@ try {
       <div class="profile-tab-content" id="tab-reposts">
         <?php if (!empty($reposts)): ?>
           <?php foreach ($reposts as $post): ?>
-            <a href="post.php?id=<?= $post['id'] ?>" class="profile-post-preview">
+            <a href="<?= URL_BASE ?>/userScreen/post.php?id=<?= $post['id'] ?>" class="profile-post-preview">
               <div class="post-preview-header">
                 <span class="post-preview-repost-tag">🔁 Repostado</span>
                 <span class="post-preview-topic"><?= htmlspecialchars($post['topic_post']) ?></span>
@@ -336,7 +353,7 @@ try {
               <h3 class="post-preview-title"><?= htmlspecialchars($post['titulo_post']) ?></h3>
               <p class="post-preview-desc"><?= htmlspecialchars(mb_strimwidth(strip_tags($post['desc_post']), 0, 150, '...')) ?></p>
               <?php if ($post['primeira_img']): ?>
-                <img src="../<?= htmlspecialchars($post['primeira_img']) ?>" alt="" class="post-preview-img" />
+                <img src="<?= URL_BASE ?>/<?= htmlspecialchars($post['primeira_img']) ?>" alt="" class="post-preview-img" />
               <?php endif; ?>
               <div class="post-preview-stats">
                 <span>👍 <?= $post['likes_post'] ?></span>

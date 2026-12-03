@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../../index.php");
+    header("Location: " . URL_BASE . "/index.php");
     exit();
 }
 ?>
@@ -10,13 +11,14 @@ if (!isset($_SESSION['user'])) {
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Completar Perfil</title>
 
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="../login.css" />
-    <link rel="stylesheet" href="cadastro03.css">
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/login/login.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/login/finalizarCadastro/cadastro03.css">
 </head>
 
 <body>
@@ -43,7 +45,7 @@ if (!isset($_SESSION['user'])) {
                     <h2>Seu Perfil</h2>
                     <p>Personalize sua identidade no sistema.</p>
 
-                    <form method="POST" action="cadastro05.php" enctype="multipart/form-data" style="max-width: 350px; width: 100%; margin: 0 auto;">
+                    <form method="POST" action="<?= URL_BASE ?>/login/finalizarCadastro/cadastro05.php" enctype="multipart/form-data" style="max-width: 350px; width: 100%; margin: 0 auto;">
 
                         <div class="profile-pic-container">
                             <label for="profilePic" class="profile-pic-preview" id="previewContainer">
@@ -79,6 +81,6 @@ if (!isset($_SESSION['user'])) {
         </section>
     </main>
 </body>
-<script src="cadastro03.js" defer></script>
+<script src="<?= URL_BASE ?>/login/finalizarCadastro/cadastro03.js" defer></script>
 
 </html>

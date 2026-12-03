@@ -1,7 +1,10 @@
 async function apiCards() {
     try {
-        const response = await fetch('../api/apiCard.php');
+        const response = await fetch(URL_BASE + '/api/apiCard.php');
         const data = await response.json();
+        if (!response.ok || !Array.isArray(data)) {
+            throw new Error(data && data.error ? data.error : `HTTP ${response.status}`);
+        }
         
         const tipoMap = {
             'planets': 0,
@@ -18,7 +21,7 @@ async function apiCards() {
             const topicCard = document.createElement('li');   
             topicCard.classList.add('topic-card');
             
-            topicCard.style.background = `url(/${card.imgCard}) no-repeat`;
+            topicCard.style.background = `url(${URL_BASE}/${card.imgCard}) no-repeat`;
             topicCard.style.backgroundSize = 'cover';
             topicCard.style.backgroundPosition = 'center';
             
@@ -29,7 +32,7 @@ async function apiCards() {
                     </header>
                     <footer>
                         <p>${card.descTopic}</p>
-                        <a href="/userScreen/topic-screen/topic.php?id=${card.id}" class="button">Aprenda Agora</a>
+                        <a href="${URL_BASE}/userScreen/topic-screen/topic.php?id=${card.id}" class="button">Aprenda Agora</a>
                     </footer>
                 </article>
             `;

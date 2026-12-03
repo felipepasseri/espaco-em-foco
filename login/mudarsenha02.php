@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
     class Auth {
 
         private $db;
@@ -25,7 +26,7 @@
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: mudarsenha.php');
+        header('Location: ' . URL_BASE . '/login/mudarsenha.php');
         exit;
     }
     require_once 'cryp2graph2.php';
@@ -35,7 +36,7 @@
     $email = trim($_POST['emailSign'] ?? '');
 
     if ($email === '') {
-        header("Location: login.php"); // deu algum erro brutal e volta pro login
+        header("Location: " . URL_BASE . "/login/login.php"); // deu algum erro brutal e volta pro login
         exit;
     }
 
@@ -45,11 +46,11 @@
     $user = $auth->verificar($email, $senha);
 
     if ($user) { // Tudo certo, continuar para mudarsenha03.php
-        header("Location: mudarsenha03.php");
+        header("Location: " . URL_BASE . "/login/mudarsenha03.php");
         exit;
     }
     else { // Não existe email no BD
-        header("Location: mudarsenha.php?erro=1");
+        header("Location: " . URL_BASE . "/login/mudarsenha.php?erro=1");
         exit;
     }
 ?>

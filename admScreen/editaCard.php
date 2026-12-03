@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
@@ -32,17 +33,18 @@ if (!$card) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css" />
-    <script src="../scripts/index.js" type="module" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
     <title>Editar Card</title>
 </head>
 <body>
     <header id="main-header">
         <?php include __DIR__ . "/../navBar.php"; ?>
     </header>
-    <form id="cardForm" method="POST" action="editaCard2.php" enctype="multipart/form-data">
+    <form id="cardForm" method="POST" action="<?= URL_BASE ?>/admScreen/editaCard2.php" enctype="multipart/form-data">
         <label for="image">Imagem:</label>
         <input type="file" id="image" name="image">
         <input type="hidden" id="idhidden" name="idhidden" value="<?= htmlspecialchars($id) ?>">

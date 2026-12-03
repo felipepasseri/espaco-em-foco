@@ -13,5 +13,8 @@ try {
 
     echo json_encode($cards);
 } catch (Exception $e) {
-    echo json_encode(['error' => $e->getMessage()]);
+    // Detalhes (usuário do banco, host, SQL) só no log do servidor, nunca para o visitante
+    error_log('[apiCard] ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['error' => 'Não foi possível carregar os tópicos.']);
 }

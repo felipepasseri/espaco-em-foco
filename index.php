@@ -1,12 +1,16 @@
 <?php
+require_once __DIR__ . '/caminhos.php';
+require_once __DIR__ . '/sobre-icones.php';
 session_start();
 if (isset($_SESSION['user'])) {
   require_once 'login/verify-user.php';
   $userroles = verificarUsuario($_SESSION['user']);
   if ($userroles['codTypeRoles'] == 0) {
-    header("Location: userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
+    exit;
   } else if ($userroles['codTypeRoles'] == 1) {
-    header('Location: admScreen/home-adm.php');
+    header('Location: ' . URL_BASE . '/admScreen/home-adm.php');
+    exit;
   }
 } else {
   session_destroy();
@@ -19,12 +23,13 @@ if (isset($_SESSION['user'])) {
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="stylesheet" href="style.css" />
-  <script src="scripts/selo-admin.js" defer></script>
-  <script src="scripts/index.js" type="module" defer></script>
-  <script src="scripts/apiCards.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/apiCards.js" defer></script>
   <title>Espaço em Foco</title>
 </head>
 
@@ -34,14 +39,14 @@ if (isset($_SESSION['user'])) {
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero" id="inicio">
       <div id="hero-img">
         <h1>Espaço em Foco</h1>
         <h3>Explorando o Universo</h3>
         <a href="" class="button">Aprenda Agora</a>
       </div>
     </section>
-    <section class="topics">
+    <section class="topics" id="topicos">
       <h1>Descubra os mistérios do nosso universo</h1>
       <ul class="topic-card-menu">
         <li class="pesquisa">
@@ -83,7 +88,7 @@ if (isset($_SESSION['user'])) {
       <ul class="topics-cards-list others fade-in"></ul>
     </section>
 
-    <section class="about">
+    <section class="about" id="sobre">
       <div class="content-container fade-in">
         <div class="text-content">
           <h1>Exploração cósmica</h1>
@@ -94,7 +99,7 @@ if (isset($_SESSION['user'])) {
           </p>
         </div>
         <div class="img-about">
-          <img src="img/planet.png" alt="" />
+          <?= iconeSobre('exploracao') ?>
         </div>
       </div>
 
@@ -108,7 +113,7 @@ if (isset($_SESSION['user'])) {
           </p>
         </div>
         <div class="img-about">
-          <img src="img/planet.png" alt="" />
+          <?= iconeSobre('ciencia') ?>
         </div>
       </div>
 
@@ -122,7 +127,7 @@ if (isset($_SESSION['user'])) {
           </p>
         </div>
         <div class="img-about">
-          <img src="img/planet.png" alt="" />
+          <?= iconeSobre('vida') ?>
         </div>
       </div>
 
@@ -136,12 +141,12 @@ if (isset($_SESSION['user'])) {
           </p>
         </div>
         <div class="img-about">
-          <img src="img/planet.png" alt="" />
+          <?= iconeSobre('tecnologia') ?>
         </div>
       </div>
     </section>
 
-    <section class="team fade-in">
+    <section class="team fade-in" id="equipe">
       <h1>Conheça nossa equipe</h1>
       <h4>Somos alunos da Etec</h4>
       <?php $equipe = require __DIR__ . '/equipe-dados.php'; ?>

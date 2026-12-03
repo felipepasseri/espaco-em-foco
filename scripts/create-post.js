@@ -123,7 +123,7 @@
             formData.append('imagens[]', file);
         });
 
-        fetch('../api/api-create-post.php', {
+        fetch(URL_BASE + '/api/api-create-post.php', {
             method: 'POST',
             body: formData
         })
@@ -131,7 +131,7 @@
             .then(data => {
                 if (data.success) {
                     alert(data.message || 'Postagem enviada! Ela passará por uma verificação automática e pela revisão de um administrador antes de ser publicada.');
-                    window.location.href = 'community.php';
+                    window.location.href = URL_BASE + '/userScreen/community.php';
                 } else {
                     alert('Erro: ' + (data.error || 'Tente novamente.'));
                     submitBtn.disabled = false;

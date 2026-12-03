@@ -1,8 +1,9 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 
 if (!isset($_SESSION['email_verificacao']) && !isset($_SESSION['user'])) {
-    header("Location: ../login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit();
 }
 
@@ -14,12 +15,13 @@ $erroEmail = isset($_GET['erro_email']) && $_GET['erro_email'] == '1';
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Espaço em Foco - Verificação de E-mail</title>
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="../../css/verificacao.css" />
-    <script src="../../scripts/reenviar-email.js" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/css/verificacao.css" />
+    <script src="<?= URL_BASE ?>/scripts/reenviar-email.js" defer></script>
 </head>
 
 <body>
@@ -45,7 +47,7 @@ $erroEmail = isset($_GET['erro_email']) && $_GET['erro_email'] == '1';
 
                 <p class="small-text">Não recebeu o e-mail? Verifique sua caixa de spam.</p>
 
-                <button class="button" id="btn-resend" onclick="reenviarEmail({ btnId: 'btn-resend', textId: 'btn-text', feedbackId: 'feedback-msg', apiPath: '../../api/api-resend-email.php' })">
+                <button class="button" id="btn-resend" onclick="reenviarEmail({ btnId: 'btn-resend', textId: 'btn-text', feedbackId: 'feedback-msg', apiPath: '<?= URL_BASE ?>/api/api-resend-email.php' })">
                     <span id="btn-text">Reenviar E-mail</span>
                 </button>
                 

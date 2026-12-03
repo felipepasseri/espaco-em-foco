@@ -30,7 +30,7 @@
 
     function initQuiz() {
         // id_artigo vem de uma variável global setada na perguntas.php
-        fetch(`../../api/api-get-perguntas.php?id_artigo=${id_artigo}`)
+        fetch(`${URL_BASE}/api/api-get-perguntas.php?id_artigo=${id_artigo}`)
             .then(res => res.json())
             .then(data => {
                 loaderScreen.style.display = 'none';
@@ -172,7 +172,7 @@
             resposta_dada: respostaDada
         };
 
-        fetch('../../api/api-valida-pergunta.php', {
+        fetch(URL_BASE + '/api/api-valida-pergunta.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -227,7 +227,7 @@
         loaderScreen.style.display = 'block';
         loaderScreen.querySelector('p').innerText = 'Processando resultado final...';
 
-        fetch('../../userScreen/article-screen/processa-quiz.php', { method: 'POST' })
+        fetch(URL_BASE + '/userScreen/article-screen/processa-quiz.php', { method: 'POST' })
             .then(res => res.json())
             .then(data => {
                 loaderScreen.style.display = 'none';
@@ -259,6 +259,11 @@
                     title.innerText = 'Falha na Missão!';
                     title.classList.add('result-reprovado');
                     msg.innerText = 'Infelizmente você não atingiu a pontuação mínima para ganhar XP. Revise o artigo e tente novamente em 10 minutos.';
+                }
+
+                // Conquistas desbloqueadas por este quiz (notificação imediata)
+                if (window.ConquistasNotificacao && Array.isArray(data.conquistas_novas) && data.conquistas_novas.length) {
+                    window.ConquistasNotificacao.mostrar(data.conquistas_novas);
                 }
             })
             .catch(err => {

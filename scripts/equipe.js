@@ -9,12 +9,13 @@
  * - Todo texto dinâmico é inserido com textContent.
  */
 
-const API_PERFIL = 'api/api-equipe-perfil.php';
+const API_PERFIL = URL_BASE + '/api/api-equipe-perfil.php';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICONES = {
     github: 'M9 19c-5 1.5-5-2.5-7-3 M15 22v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-6.9a5.4 5.4 0 0 0-1.5-3.7a5 5 0 0 0-.1-3.8s-1.2-.3-3.9 1.5a13.4 13.4 0 0 0-7 0C5.3 1.1 4.1 1.4 4.1 1.4a5 5 0 0 0-.1 3.8A5.4 5.4 0 0 0 2.5 8.9c0 5.4 3.3 6.5 6.4 6.9a3.4 3.4 0 0 0-.9 2.6V22',
     linkedin: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z M2 9h4v12H2z M4 2a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
     site: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M2 12h20 M12 2a15 15 0 0 1 4 10a15 15 0 0 1-4 10a15 15 0 0 1-4-10a15 15 0 0 1 4-10z',
+    instagram: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z M16 11.4A4 4 0 1 1 12.6 8A4 4 0 0 1 16 11.4z M17.5 6.5h.01',
     email: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6',
     usuario: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8z',
     externo: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
@@ -266,10 +267,10 @@ export default function iniciarEquipe() {
 
         const link = el('a', 'perfil-preview-botao');
         if (logado) {
-            link.href = `userScreen/profile.php?user=${encodeURIComponent(perfil.nomeDeUsuario)}`;
+            link.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(perfil.nomeDeUsuario)}`;
             link.append(el('span', '', 'Ver perfil completo'), icone('externo'));
         } else {
-            link.href = 'login/login.php';
+            link.href = URL_BASE + '/login/login.php';
             link.append(el('span', '', 'Entre para ver o perfil completo'), icone('externo'));
         }
 

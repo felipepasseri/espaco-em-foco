@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
     class Auth {
 
         private $db;
@@ -28,7 +29,7 @@
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: mudarsenha.php');
+        header('Location: ' . URL_BASE . '/login/mudarsenha.php');
         exit;
     }
     require_once '../config.php';
@@ -37,7 +38,7 @@
     $code = trim($_POST['codeSign'] ?? '');
 
     if ($code === '') {
-        header("Location: mudarsenha.php"); // deu algum erro brutal e volta pro login
+        header("Location: " . URL_BASE . "/login/mudarsenha.php"); // deu algum erro brutal e volta pro login
         exit;
     }
 
@@ -49,12 +50,12 @@
     
     if ($user) { // Tudo certo, continuar para mudarsenha05.php
         $_SESSION['permitido_reset05'] = true;
-        header("Location: mudarsenha05.php");
+        header("Location: " . URL_BASE . "/login/mudarsenha05.php");
         exit;
     }
     else { // Código errado
         $_SESSION['permitido_reset'] = true;
-        header("Location: mudarsenha03.php?erro=1");
+        header("Location: " . URL_BASE . "/login/mudarsenha03.php?erro=1");
         exit;
     }
 ?>

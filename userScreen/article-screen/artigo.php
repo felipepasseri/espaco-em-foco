@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../../login/login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit();
 }
 
@@ -15,7 +16,7 @@ $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $id_artigo = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 if ($id_artigo === 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
 }
 
@@ -39,14 +40,14 @@ try {
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($artigo['titulo']) ?> - Espaço em Foco</title>
-    <link rel="stylesheet" href="../../global.css" />
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="artigo.css" />
-    <script src="../scripts/index.js" type="module" defer></script>
-    <script src="artigo.js" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/userScreen/article-screen/artigo.css" />
+    <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+    <script src="<?= URL_BASE ?>/userScreen/article-screen/artigo.js" defer></script>
 </head>
 
 <body>
@@ -57,7 +58,7 @@ try {
     <main class="article-page fade-in animate">
         <div class="article-container">
 
-            <a href="../home-user.php" class="back-link">← Voltar para o Painel</a>
+            <a href="<?= URL_BASE ?>/userScreen/home-user.php" class="back-link">← Voltar para o Painel</a>
 
             <header class="article-header">
                 <h1><?= htmlspecialchars($artigo['titulo']) ?></h1>
@@ -70,13 +71,15 @@ try {
             <div class="quiz-section glass-card" style="margin-top: 40px;">
                 <h2>Teste seus conhecimentos</h2>
                 <p class="question-text">Após ler o artigo, teste o que você aprendeu e ganhe XP!</p>
-                <a href="perguntas.php?id_artigo=<?= $id_artigo ?>" class="button btn-submit-quiz" style="display: inline-block; text-decoration: none;">Responder Perguntas</a>
+                <a href="<?= URL_BASE ?>/userScreen/article-screen/perguntas.php?id_artigo=<?= $id_artigo ?>" class="button btn-submit-quiz" style="display: inline-block; text-decoration: none;">Responder Perguntas</a>
             </div>
 
         </div>
     </main>
 
     <?php include_once __DIR__ . "/../../footer.php" ?>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 
 </html>

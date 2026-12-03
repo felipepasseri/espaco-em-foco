@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-  header("Location: ../index.php");
+  header("Location: " . URL_BASE . "/index.php");
   exit();
 }
 require_once __DIR__ . '/../login/verify-user.php';
@@ -12,13 +13,14 @@ $userroles = verificarUsuario($_SESSION['user']);
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Criar Postagem - Espaço em Foco</title>
   <meta name="description" content="Crie uma nova postagem no fórum do Espaço em Foco" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="../css/create-post.css" />
-  <script src="../scripts/create-post.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <link rel="stylesheet" href="<?= URL_BASE ?>/css/create-post.css" />
+  <script src="<?= URL_BASE ?>/scripts/create-post.js" defer></script>
 </head>
 
 <body>
@@ -29,7 +31,7 @@ $userroles = verificarUsuario($_SESSION['user']);
   <main class="create-post-main">
 
     <!-- Botão Voltar -->
-    <a href="community.php" class="create-back-btn">← Voltar para o Fórum</a>
+    <a href="<?= URL_BASE ?>/userScreen/community.php" class="create-back-btn">← Voltar para o Fórum</a>
 
     <div class="create-post-container">
       <h1 class="create-post-title">Nova Postagem</h1>
@@ -95,6 +97,8 @@ $userroles = verificarUsuario($_SESSION['user']);
   </main>
 
   <?php include_once "../footer.php" ?>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 
 </html>

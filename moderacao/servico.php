@@ -28,9 +28,11 @@ final class ServicoModeracao
     private RepositorioModeracao $repo;
     private ?ProvedorModeracaoIA $provedor;
     private array $cfg;
+    private PDO $pdo;
 
     public function __construct(PDO $pdo, ?ProvedorModeracaoIA $provedor = null, ?array $cfg = null)
     {
+        $this->pdo = $pdo;
         $this->repo = new RepositorioModeracao($pdo);
         $this->cfg = $cfg ?? moderacaoConfig();
         $this->provedor = $provedor; // criado sob demanda (enfileirar não precisa da IA)
@@ -245,7 +247,7 @@ final class ServicoModeracao
             throw new DomainException('Conteúdo não encontrado.', 404);
         }
 
-        return $this->repo->registrarDecisaoAdm($tipo, $id, $decisao, $justificativa !== '' ? $justificativa : null, $adminEmail,
+        $resultado = $this->repo->registrarDecisaoAdm($tipo, $id, $decisao, $justificativa !== '' ? $justificativa : null, $adminEmail,
             static function (array $atual) use ($decisao, $justificativa) {
                 if (!in_array($atual['status'], MODERACAO_STATUS_DECIDIVEIS, true)) {
                     throw new DomainException('Este conteúdo já foi decidido pela administração.', 409);
@@ -256,5 +258,32 @@ final class ServicoModeracao
                         : 'Informe a justificativa para reverter a recusa automática da IA.', 422);
                 }
             });
+
+        // Conteúdo aprovado conta para as conquistas do autor (fora da transação da decisão;
+        // uma falha aqui só vai para o log). O autor vê a notificação ao abrir o site.
+        if ($resultado['novo_status'] === 'APROVADO' && !$this->pdo->inTransaction()) {
+            $this->verificarConquistasDoAutor($tipo, $id);
+        }
+        return $resultado;
+    }
+
+    private function verificarConquistasDoAutor(string $tipo, int $id): void
+    {
+        require_once __DIR__ . '/../conquistas/servico.php';
+        try {
+            if ($tipo === 'post') {
+                $stmt = $this->pdo->prepare('SELECT nome_usuario_post FROM postagens_forum WHERE id = ?');
+                $stmt->execute([$id]);
+                $email = ServicoConquistas::emailPorNomeUsuario($this->pdo, $stmt->fetchColumn() ?: null);
+                // Comentários e curtidas no post só passam a contar depois da aprovação
+                ServicoConquistas::verificarSemFalhar($this->pdo, $email, ['posts_aprovados', 'curtidas_recebidas']);
+            } else {
+                $stmt = $this->pdo->prepare('SELECT autor_email FROM artigo WHERE id = ?');
+                $stmt->execute([$id]);
+                ServicoConquistas::verificarSemFalhar($this->pdo, $stmt->fetchColumn() ?: null, ['artigos_aprovados']);
+            }
+        } catch (Throwable $e) {
+            error_log('[conquistas] falha após aprovação de ' . $tipo . '#' . $id . ': ' . $e->getMessage());
+        }
     }
 }

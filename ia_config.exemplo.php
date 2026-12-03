@@ -43,7 +43,7 @@ return [
 
     // (somente openai_moderacao) notas de 0 a 1: acima de limiar_recusa a publicação é recusada
     // automaticamente (só categorias graves); acima de limiar_sinalizacao vai sinalizada ao admin.
-    'limiar_recusa' => 0.9,
+    'limiar_recusa' => 0.75,
     'limiar_sinalizacao' => 0.5,
 
     'nivel_gratuito' => true,           // registra custo US$ 0 (desligue se ativar o faturamento)

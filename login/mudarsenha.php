@@ -1,13 +1,15 @@
+<?php require_once __DIR__ . '/../caminhos.php'; ?>
 <!doctype html>
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mudar Senha</title>
-  <link rel="stylesheet" href="../style.css" />
-  <script src="../scripts/index.js" type="module" defer></script>
-  <script src="mudarsenha.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <script src="<?= URL_BASE ?>/login/mudarsenha.js" defer></script>
 </head>
 
 <body>
@@ -17,7 +19,7 @@
 
     <div>
         Redefinir senha<br>
-        <form method="POST" action="mudarsenha02.php">
+        <form method="POST" action="<?= URL_BASE ?>/login/mudarsenha02.php">
             <div class="email">
                 <input
                   type="email"

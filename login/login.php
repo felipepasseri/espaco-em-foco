@@ -1,12 +1,13 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (isset($_SESSION['user'])) {
   require_once 'verify-user.php';
   $userroles = verificarUsuario($_SESSION['user']);
   if ($userroles['codTypeRoles'] == 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
   } else if ($userroles['codTypeRoles'] == 1) {
-    header('Location: ../admScreen/home-adm.php');
+    header('Location: ' . URL_BASE . '/admScreen/home-adm.php');
   }
 } else {
   session_destroy();
@@ -18,13 +19,14 @@ if (isset($_SESSION['user'])) {
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login</title>
-  <link rel="stylesheet" href="../style.css" />
-  <script src="../scripts/index.js" type="module" defer></script>
-  <script src="login.js" defer></script>
-  <script src="../scripts/reenviar-email.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <script src="<?= URL_BASE ?>/login/login.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/reenviar-email.js" defer></script>
 </head>
 
 <body>
@@ -132,7 +134,7 @@ if (isset($_SESSION['user'])) {
             echo "<p style='color:red;'>Já existe um usuário com esse email!</p>";
           }
           ?>
-          <form method="POST" action="cadastro02.php" id="form-signup">
+          <form method="POST" action="<?= URL_BASE ?>/login/cadastro02.php" id="form-signup">
             <div class="name-fields">
               <div class="name">
                 <input
@@ -190,14 +192,14 @@ if (isset($_SESSION['user'])) {
               <div class="social-buttons">
                 <button type="button" class="button social-btn google-btn">
                   <img
-                    src="loginImg/google-icon.png"
+                    src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
                     alt="Google"
                     class="icon" />
                   Google
                 </button>
                 <button type="button" class="button social-btn microsoft-btn">
                   <img
-                    src="loginImg/microsoft-icon.png"
+                    src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
                     alt="Microsoft"
                     class="icon" />
                   Microsoft
@@ -224,7 +226,7 @@ if (isset($_SESSION['user'])) {
           } elseif (isset($_GET['erro_verif'])) {
             echo "<p style='color:red; font-size:14px; margin-bottom: 10px;'>
                     Você precisa confirmar o seu email antes de acessar! <br> 
-                    <a href='#' id='resendLink' style='color:#ff3366; text-decoration:underline;' onclick=\"event.preventDefault(); reenviarEmail({ linkId: 'resendLink', feedbackId: 'resendFeedback', apiPath: '../api/api-resend-email.php' })\">Não recebeu o email? Clique aqui para reenviar</a>
+                    <a href='#' id='resendLink' style='color:#ff3366; text-decoration:underline;' onclick=\"event.preventDefault(); reenviarEmail({ linkId: 'resendLink', feedbackId: 'resendFeedback', apiPath: '" . URL_BASE . "/api/api-resend-email.php' })\">Não recebeu o email? Clique aqui para reenviar</a>
                     <span id='resendFeedback' style='display:block; margin-top:5px; font-weight:bold;'></span>
                   </p>";
           ?>
@@ -234,7 +236,7 @@ if (isset($_SESSION['user'])) {
           <?php
           }
           ?>
-          <form method="POST" action="login02.php" id="form-login">
+          <form method="POST" action="<?= URL_BASE ?>/login/login02.php" id="form-login">
             <input
               type="email"
               id="emailLogin"
@@ -256,7 +258,7 @@ if (isset($_SESSION['user'])) {
               <label for="rememberMe">Lembrar de mim</label>
             </div>
             <p>
-              <a href="mudarsenha.php" class="password-link">Esqueci minha senha</a>
+              <a href="<?= URL_BASE ?>/login/mudarsenha.php" class="password-link">Esqueci minha senha</a>
             </p>
             <div class="buttons-sign">
               <button type="submit" class="button login-account-btn">
@@ -270,14 +272,14 @@ if (isset($_SESSION['user'])) {
               <div class="social-buttons">
                 <button type="button" class="button social-btn google-btn">
                   <img
-                    src="loginImg/google-icon.png"
+                    src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
                     alt="Google"
                     class="icon" />
                   Google
                 </button>
                 <button type="button" class="button social-btn microsoft-btn">
                   <img
-                    src="loginImg/microsoft-icon.png"
+                    src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
                     alt="Microsoft"
                     class="icon" />
                   Microsoft

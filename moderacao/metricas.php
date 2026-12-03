@@ -1,6 +1,6 @@
 <?php
 /**
- * Métricas de qualidade e custo da pré-moderação (painel ADM e CLI).
+ * Métricas de qualidade da pré-moderação (painel ADM e CLI).
  *
  * Definições (decisão APLICADA da IA x decisão final do administrador):
  *  - falso positivo: IA recusou (REJECT) e o administrador aprovou (reversão);
@@ -22,12 +22,7 @@ function metricasModeracao(PDO $pdo, int $dias = 30): array
                SUM(resultado = 'CONCLUIDA' AND decisao_aplicada = 'REJECT') AS recusas_auto,
                SUM(resultado = 'CONCLUIDA' AND decisao_aplicada = 'FLAG_FOR_REVIEW') AS sinalizados,
                SUM(resultado = 'CONCLUIDA' AND decisao_aplicada = 'NO_VIOLATION_FOUND') AS sem_violacao,
-               SUM(resultado = 'CONCLUIDA' AND decisao_modelo <> decisao_aplicada) AS ajustadas_regra,
-               ROUND(AVG(CASE WHEN resultado = 'CONCLUIDA' THEN duracao_ms END)) AS duracao_media_ms,
-               COALESCE(SUM(custo_estimado_usd), 0) AS custo_usd,
-               COALESCE(SUM(tokens_entrada), 0) AS tokens_entrada,
-               COALESCE(SUM(tokens_saida), 0) AS tokens_saida,
-               COALESCE(SUM(tokens_cache_leitura), 0) AS tokens_cache_leitura
+               SUM(resultado = 'CONCLUIDA' AND decisao_modelo <> decisao_aplicada) AS ajustadas_regra
         FROM moderacao_analise_ia
         WHERE created_at >= NOW() - INTERVAL {$dias} DAY
     ")->fetch(PDO::FETCH_ASSOC);

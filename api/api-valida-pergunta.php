@@ -20,11 +20,25 @@ if (!$data || !isset($data['id_pergunta']) || !isset($data['resposta_dada']) || 
 }
 
 $id_pergunta = (int)$data['id_pergunta'];
-$resposta_dada = $data['resposta_dada'];
-$tipo = $data['tipo'];
+$resposta_dada = is_scalar($data['resposta_dada']) ? mb_substr(trim((string) $data['resposta_dada']), 0, 255) : '';
 
-if (!isset($_SESSION['quiz_atual']) || !is_array($_SESSION['quiz_atual']['respostas'])) {
+if (!isset($_SESSION['quiz_atual']) || !is_array($_SESSION['quiz_atual']['respostas'] ?? null)
+    || !is_array($_SESSION['quiz_atual']['servidas'] ?? null)) {
     echo json_encode(['success' => false, 'error' => 'Sessão de quiz inválida. Reinicie a página.']);
+    exit();
+}
+
+// Só perguntas entregues nesta tentativa; o tipo vem do servidor (o enviado pelo navegador é ignorado)
+if (!isset($_SESSION['quiz_atual']['servidas'][$id_pergunta])) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'error' => 'Pergunta não pertence a este quiz.']);
+    exit();
+}
+$tipo = $_SESSION['quiz_atual']['servidas'][$id_pergunta];
+
+// Vale só a PRIMEIRA resposta de cada pergunta: reenviar depois de ver o resultado não muda nada
+if (isset($_SESSION['quiz_atual']['respostas'][$id_pergunta])) {
+    echo json_encode(['success' => true, 'is_correct' => (bool) $_SESSION['quiz_atual']['respostas'][$id_pergunta]['is_correct'], 'ja_respondida' => true]);
     exit();
 }
 

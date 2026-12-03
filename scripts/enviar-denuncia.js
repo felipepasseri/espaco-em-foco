@@ -6,7 +6,7 @@
  * de erro da API (400/403/404/409/500), usuário banido e falhas de rede.
  */
 (function () {
-    const URL_API = '../api/api-report.php';
+    const URL_API = URL_BASE + '/api/api-report.php';
     const MOTIVO_MIN = 5;
     const MOTIVO_MAX = 400;
 

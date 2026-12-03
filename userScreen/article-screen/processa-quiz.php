@@ -13,6 +13,7 @@ verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . '/../user-functions.php';
 require_once __DIR__ . '/../calcularXp.php';
+require_once __DIR__ . '/../../conquistas/servico.php';
 
 $email = $_SESSION['user'];
 
@@ -139,6 +140,11 @@ try {
     // Limpa a sessão do quiz
     unset($_SESSION['quiz_atual']);
 
+    // Conquistas (depois do commit: uma falha aqui não desfaz o quiz). Métricas afetadas por um envio de quiz;
+    // XP inclui as camadas — várias camadas de uma vez são concedidas juntas.
+    $conquistasNovas = ServicoConquistas::verificarSemFalhar($pdo, $email,
+        ['quizzes_respondidos', 'perguntas_acertadas', 'quizzes_perfeitos', 'artigos_concluidos', 'xp_total']);
+
     echo json_encode([
         'success' => true,
         'aprovado' => $aprovado,
@@ -148,12 +154,16 @@ try {
         'total_artigo' => $totalArtigo,
         'xp_ganho' => $xpGanhoTotal,
         'upou_de_nivel' => $upouDeNivel,
-        'novo_nivel' => $novoNivel
+        'novo_nivel' => $novoNivel,
+        'conquistas_novas' => $conquistasNovas
     ]);
 
 } catch (Exception $e) {
-    if ($pdo->inTransaction()) {
+    if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    echo json_encode(['success' => false, 'error' => 'Erro interno ao processar o quiz: ' . $e->getMessage()]);
+    // Detalhe técnico só no log do servidor (nunca na resposta)
+    error_log('[processa-quiz] ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Erro interno ao processar o quiz.']);
 }

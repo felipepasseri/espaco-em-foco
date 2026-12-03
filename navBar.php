@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/caminhos.php';
 /**
  * Header compartilhado.
  *
@@ -8,15 +9,6 @@
  */
 $navBarContexto = $navBarContexto ?? 'padrao';
 $navIsContextoAdmin = ($navBarContexto === 'admin');
-
-// Base das URLs: '' em produção (raiz do domínio) e '/espaco-em-foco' no XAMPP.
-// Se não for possível determinar com segurança, mantém '' (comportamento anterior).
-$navBase = '';
-$navDocRoot = !empty($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
-$navProjRoot = realpath(__DIR__);
-if ($navDocRoot && $navProjRoot && stripos($navProjRoot, $navDocRoot) === 0) {
-    $navBase = rtrim(str_replace('\\', '/', substr($navProjRoot, strlen($navDocRoot))), '/');
-}
 
 // 1. Defina um valor padrão caso o usuário não esteja logado
 $userProfilePhoto = 'img/user-profile-default.jpg';
@@ -46,7 +38,7 @@ if (isset($_SESSION['user'])) {
 }
 
 $navLogado = isset($_SESSION['user']) && $userRole;
-$navFoto = $navBase . '/' . ltrim($userProfilePhoto, '/');
+$navFoto = urlArquivoPublico($userProfilePhoto);
 ?>
 <nav class="<?= $navIsContextoAdmin ? 'nav-contexto-admin' : '' ?>">
     <ul id="logo-container">
@@ -56,45 +48,47 @@ $navFoto = $navBase . '/' . ltrim($userProfilePhoto, '/');
     <?php if (!$navIsContextoAdmin) { ?>
         <ul id="main-nav-container">
             <?php if ($navLogado) { ?>
-                <li><a id="nav-inicio">Início</a></li>
-                <li><a id="nav-missoes">Missões</a></li>
-                <li><a id="nav-topicos">Tópicos</a></li>
-                <li><a href="<?= $navBase ?>/userScreen/community.php">Comunidade</a></li>
+                <?php // De qualquer tela (fórum, perfil...) leva à seção correspondente da home do usuário ?>
+                <li><a href="<?= URL_BASE ?>/userScreen/home-user.php#inicio">Início</a></li>
+                <li><a href="<?= URL_BASE ?>/userScreen/home-user.php#missoes">Missões</a></li>
+                <li><a href="<?= URL_BASE ?>/userScreen/home-user.php#topicos">Tópicos</a></li>
+                <li><a href="<?= URL_BASE ?>/userScreen/community.php">Comunidade</a></li>
             <?php } else { ?>
-                <li>Início</li>
-                <li>Tópicos</li>
-                <li>Sobre</li>
-                <li>Equipe</li>
+                <?php // Visitante: seções da página inicial ?>
+                <li><a href="<?= URL_BASE ?>/index.php#inicio">Início</a></li>
+                <li><a href="<?= URL_BASE ?>/index.php#topicos">Tópicos</a></li>
+                <li><a href="<?= URL_BASE ?>/index.php#sobre">Sobre</a></li>
+                <li><a href="<?= URL_BASE ?>/index.php#equipe">Equipe</a></li>
             <?php } ?>
             <?php if (isset($_SESSION['user'])) { ?>
                 <li class="mobile-profile-container">
-                    <a href="<?= $navBase ?>/userScreen/edit-profile/editar-perfil.php" class="mobile-profile-link">Editar Perfil</a>
-                    <a href="<?= $navBase ?>/logoff.php" class="mobile-profile-link">Sair</a>
+                    <a href="<?= URL_BASE ?>/userScreen/edit-profile/editar-perfil.php" class="mobile-profile-link">Editar Perfil</a>
+                    <a href="<?= URL_BASE ?>/logoff.php" class="mobile-profile-link">Sair</a>
                 </li>
             <?php } else { ?>
-                <li class="mobile-login-link"><a href="<?= $navBase ?>/login/login.php" class="button"><span>Login</span></a></li>
+                <li class="mobile-login-link"><a href="<?= URL_BASE ?>/login/login.php" class="button"><span>Login</span></a></li>
             <?php } ?>
         </ul>
     <?php } ?>
     <ul id="login-container" class="<?= $navIsAdmin ? 'com-admin' : '' ?>">
         <?php if (!isset($_SESSION['user'])) { ?>
             <li>
-                <a href="<?= $navBase ?>/login/login.php" class="button"><span>Login</span></a>
+                <a href="<?= URL_BASE ?>/login/login.php" class="button"><span>Login</span></a>
             </li>
         <?php } else { ?>
             <?php if ($navIsAdmin) { ?>
                 <li>
-                    <a href="<?= $navBase ?>/admScreen/home-adm.php" class="button" title="Painel administrativo"><span>Admin</span></a>
+                    <a href="<?= URL_BASE ?>/admScreen/home-adm.php" class="button" title="Painel administrativo"><span>Admin</span></a>
                 </li>
             <?php } ?>
             <div class="profile-dropdown">
                 <div id="login-icon" style="background: url('<?= htmlspecialchars($navFoto, ENT_QUOTES) ?>') center center / cover no-repeat; cursor: pointer;" onclick="toggleProfileDropdown(event)"></div>
                 <div id="profile-dropdown-content" class="dropdown-content">
                     <?php if ($navIsAdmin && $navIsContextoAdmin) { ?>
-                        <a href="<?= $navBase ?>/userScreen/home-user.php">Ver como usuário</a>
+                        <a href="<?= URL_BASE ?>/userScreen/home-user.php">Ver como usuário</a>
                     <?php } ?>
-                    <a href="<?= $navBase ?>/userScreen/edit-profile/editar-perfil.php">Editar Perfil</a>
-                    <a href="<?= $navBase ?>/logoff.php">Sair</a>
+                    <a href="<?= URL_BASE ?>/userScreen/edit-profile/editar-perfil.php">Editar Perfil</a>
+                    <a href="<?= URL_BASE ?>/logoff.php">Sair</a>
                 </div>
             </div>
         <?php } ?>
@@ -107,3 +101,6 @@ $navFoto = $navBase . '/' . ltrim($userProfilePhoto, '/');
         </div>
     <?php } ?>
 </nav>
+<?php if (!$navIsContextoAdmin) { ?>
+    <script src="<?= URL_BASE ?>/scripts/nav-ancoras.js" defer></script>
+<?php } ?>

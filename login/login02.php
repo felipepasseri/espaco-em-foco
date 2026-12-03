@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 class User
 {
     private $email;
@@ -105,7 +106,7 @@ class Auth
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: login.php');
+    header('Location: ' . URL_BASE . '/login/login.php');
     exit;
 }
 require_once 'cryp2graph2.php';
@@ -116,7 +117,7 @@ $email = trim($_POST['emailLogin'] ?? '');
 $senha = $_POST['passwordLogin'] ?? '';
 
 if ($email === '' || $senha === '') {
-    header("Location: login.php"); // deu algum erro brutal e volta pro login
+    header("Location: " . URL_BASE . "/login/login.php"); // deu algum erro brutal e volta pro login
     exit;
 }
 
@@ -128,7 +129,7 @@ $user = $auth->login($email, $senha);
 if ($user === 'not_verified') {
     $_SESSION['email_verificacao'] = $email;
     ob_clean();
-    header("Location: login.php?erro_verif=1");
+    header("Location: " . URL_BASE . "/login/login.php?erro_verif=1");
     exit;
 } elseif ($user) {
     session_regenerate_id(true);
@@ -136,13 +137,13 @@ if ($user === 'not_verified') {
     require_once "verify-user.php";
     $userroles = verificarUsuario($_SESSION['user']);
     if ($userroles['codTypeRoles'] == 0) {
-        header("Location: ../userScreen/home-user.php");
+        header("Location: " . URL_BASE . "/userScreen/home-user.php");
     } else if ($userroles['codTypeRoles'] == 1) {
-        header('Location: ../admScreen/home-adm.php');
+        header('Location: ' . URL_BASE . '/admScreen/home-adm.php');
     }
     exit;
 } else {
     ob_clean();
-    header("Location: login.php?erro=1");
+    header("Location: " . URL_BASE . "/login/login.php?erro=1");
     exit;
 }
