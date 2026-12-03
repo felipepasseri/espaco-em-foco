@@ -12,7 +12,7 @@ if (quizForm) {
             tipo: tipo
         };
         // Enviará para o PHP validar (Criaremos na próxima etapa)
-        fetch('processa-quiz.php', {
+        fetch(URL_BASE + '/userScreen/article-screen/processa-quiz.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

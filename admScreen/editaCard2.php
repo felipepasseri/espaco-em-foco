@@ -1,22 +1,23 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../index.php");
+    header("Location: " . URL_BASE . "/index.php");
     exit;
 }
 
 require_once __DIR__ . '/../login/verify-user.php';
 $userRoles = verificarUsuario($_SESSION['user']);
 if ($userRoles['codTypeRoles'] == 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: adicionaCard.php');
+    header('Location: ' . URL_BASE . '/admScreen/adicionaCard.php');
     exit;
 }
 require_once '../config.php';
@@ -110,5 +111,5 @@ try {
     $_SESSION['erro'] = $e->getMessage();
 }
 
-header("Location: adicionaCard.php");
+header("Location: " . URL_BASE . "/admScreen/adicionaCard.php");
 exit;

@@ -1,6 +1,6 @@
 async function apiCards() {
     try {
-        const response = await fetch('../../../api/apiCard.php');
+        const response = await fetch(URL_BASE + '/api/apiCard.php');
         
         const data = await response.json();
         
@@ -19,7 +19,7 @@ async function apiCards() {
             const topicCard = document.createElement('li');   
             topicCard.classList.add('topic-card');
             
-            topicCard.style.background = `url(/${card.imgCard}) no-repeat`;
+            topicCard.style.background = `url(${URL_BASE}/${card.imgCard}) no-repeat`;
             topicCard.style.backgroundSize = 'cover';
             topicCard.style.backgroundPosition = 'center';
             
@@ -30,8 +30,8 @@ async function apiCards() {
                     </header>
                     <footer>
                         <p>${card.descTopic}</p>
-                        <a href="editaCard.php?id=${card.id}" class="button">Editar</a>
-                        <a href="adicionaCard.php" class="button delete" data-id="${card.id}">X</a>
+                        <a href="${URL_BASE}/admScreen/editaCard.php?id=${card.id}" class="button">Editar</a>
+                        <a href="${URL_BASE}/admScreen/adicionaCard.php" class="button delete" data-id="${card.id}">X</a>
                     </footer>
                 </article>
             `;

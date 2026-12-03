@@ -11,6 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../conquistas/servico.php';
 
 $email = $_SESSION['user'];
 $data = json_decode(file_get_contents('php://input'), true);
@@ -111,6 +112,17 @@ try {
 
         $pdo->commit();
 
+        // Curtida nova: conquistas de curtidas recebidas do AUTOR do post (autocurtida não conta na métrica).
+        // Ele verá a notificação ao abrir o site. Descurtir/curtir de novo não infla: a métrica conta as curtidas atuais.
+        if ($tipo === 'Like') {
+            $stmtAutor = $pdo->prepare("SELECT nome_usuario_post FROM postagens_forum WHERE id = :postId");
+            $stmtAutor->execute(['postId' => $postId]);
+            $autor = $stmtAutor->fetchColumn();
+            if ($autor !== false && $autor !== $myUsername) {
+                ServicoConquistas::verificarSemFalhar($pdo, ServicoConquistas::emailPorNomeUsuario($pdo, $autor), ['curtidas_recebidas']);
+            }
+        }
+
         // Retorna contagens atualizadas
         $stmtCounts = $pdo->prepare("SELECT likes_post, deslikes_post, reposts FROM postagens_forum WHERE id = :postId");
         $stmtCounts->execute(['postId' => $postId]);
@@ -152,6 +164,14 @@ try {
                 ->execute(['commentId' => $commentId]);
             $pdo->commit();
             $toggle = "on";
+
+            // Curtida nova em comentário: conquistas do autor do comentário
+            $stmtAutor = $pdo->prepare("SELECT nome_usuario FROM comentarios_post WHERE id = :commentId");
+            $stmtAutor->execute(['commentId' => $commentId]);
+            $autor = $stmtAutor->fetchColumn();
+            if ($autor !== false && $autor !== $myUsername) {
+                ServicoConquistas::verificarSemFalhar($pdo, ServicoConquistas::emailPorNomeUsuario($pdo, $autor), ['curtidas_recebidas']);
+            }
             // echo json_encode(['success' => true, 'toggled' => 'on']);
         }
 
@@ -166,6 +186,7 @@ try {
     }
 
 } catch (PDOException $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+    error_log('[api-post-interaction] ' . $e->getMessage());
     echo json_encode(['success' => false, 'error' => 'Erro interno']);
 }

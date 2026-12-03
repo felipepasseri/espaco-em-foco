@@ -168,7 +168,7 @@ PROMPT;
 function moderacaoVersaoAnalise(array $cfg): string
 {
     if (($cfg['provedor'] ?? '') === 'openai_moderacao') {
-        return sprintf('omni-r%.2f-s%.2f', (float) ($cfg['limiar_recusa'] ?? 0.9), (float) ($cfg['limiar_sinalizacao'] ?? 0.5));
+        return sprintf('omni-r%.2f-s%.2f', (float) ($cfg['limiar_recusa'] ?? MODERACAO_LIMIAR_RECUSA_PADRAO), (float) ($cfg['limiar_sinalizacao'] ?? MODERACAO_LIMIAR_SINALIZACAO_PADRAO));
     }
     return MODERACAO_PROMPT_VERSAO;
 }

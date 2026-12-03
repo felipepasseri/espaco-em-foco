@@ -2,7 +2,7 @@
    QUIZ GERAL
 ==================================== */
 .quiz-body {
-    background-color: #0b0722;
+    /* Sem cor sólida: o quiz usa o fundo espacial global (css/global.css) */
     min-height: 100vh;
     padding: 20px;
     font-family: 'Poppins', sans-serif;

@@ -23,6 +23,12 @@
     Deny from all
 </Files>
 
+# Scripts de banco, documentação interna e logs nunca são servidos (ex.: DATABASE.sql, migracao-*.sql, contexto.md)
+<FilesMatch "\.(sql|md|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
 <FilesMatch "^composer\.(json|lock)$">
     Order allow,deny
     Deny from all

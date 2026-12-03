@@ -40,7 +40,7 @@
             btn.disabled = true;
             btn.innerText = '...';
 
-            fetch('../api/api-follow-action.php', {
+            fetch(URL_BASE + '/api/api-follow-action.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, targetUsername: username })
@@ -48,6 +48,7 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
+                        window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
                         if (action === 'follow') {
                             btn.innerText = 'Seguindo';
                             btn.className = 'btn-action btn-seguindo';
@@ -93,7 +94,7 @@
         followModal.classList.remove('hidden');
 
         // Busca seguidores/seguindo do perfil que estamos visitando
-        fetch(`../api/api-follow-list.php?type=${type}&target=${encodeURIComponent(profileUsername)}`)
+        fetch(`${URL_BASE}/api/api-follow-list.php?type=${type}&target=${encodeURIComponent(profileUsername)}`)
             .then(res => res.json())
             .then(data => renderFollowList(data, type))
             .catch(err => console.error(err));
@@ -107,7 +108,7 @@
         }
 
         users.forEach(user => {
-            const foto = user.fotoPerfil ? `../${user.fotoPerfil}` : '../img/user-profile-default.jpg';
+            const foto = user.fotoPerfil ? `${URL_BASE}/${user.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
             const li = document.createElement('li');
             li.className = 'user-list-item';
             li.innerHTML = `
@@ -151,7 +152,7 @@
             btn.classList.add('active');
             const order = btn.dataset.order;
             // Recarrega com novo filtro
-            window.location.href = `profile.php?user=${encodeURIComponent(profileUsername)}&order=${order}`;
+            window.location.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(profileUsername)}&order=${order}`;
         });
     });
 
@@ -210,7 +211,7 @@
 
     function handleHoverFollow(action, username, btn) {
         btn.disabled = true;
-        fetch('../api/api-follow-action.php', {
+        fetch(URL_BASE + '/api/api-follow-action.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action, targetUsername: username })
@@ -218,6 +219,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
                     if (action === 'follow') {
                         btn.className = 'btn-action btn-seguindo hc-btn-fixed';
                         btn.innerText = 'Seguindo';
@@ -239,7 +241,7 @@
         if (trigger) {
             const username = trigger.dataset.username;
             if (username && trigger.dataset.isme !== 'true') {
-                window.location.href = `/userScreen/profile.php?user=${encodeURIComponent(username)}`;
+                window.location.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(username)}`;
             }
         }
     });

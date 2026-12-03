@@ -173,15 +173,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const filterVal = pill.dataset.filter;
                 const items = section.querySelectorAll(".adm-item-card");
+                // Situações que ficam fora de "Todos" (ex.: suspeitos e recusados pela IA na moderação)
+                const foraDeTodos = (group.dataset.excluirTodos || "").split(",").filter(Boolean);
+                let visiveis = 0;
 
                 items.forEach(item => {
                     const status = item.dataset.status;
-                    if (filterVal === "all" || status === filterVal) {
-                        item.style.display = "flex";
-                    } else {
-                        item.style.display = "none";
-                    }
+                    const mostrar = filterVal === "all" ? !foraDeTodos.includes(status) : status === filterVal;
+                    item.hidden = !mostrar;
+                    item.style.display = mostrar ? "flex" : "none";
+                    if (mostrar) visiveis++;
                 });
+
+                // Estado vazio da categoria selecionada
+                const grade = section.querySelector(".adm-cards-grid");
+                if (grade) {
+                    let vazio = section.querySelector(".adm-filtro-vazio");
+                    if (!vazio) {
+                        vazio = document.createElement("p");
+                        vazio.className = "adm-filtro-vazio adm-meta-suave";
+                        vazio.textContent = "Nenhum conteúdo nesta categoria.";
+                        grade.after(vazio);
+                    }
+                    vazio.hidden = visiveis > 0;
+                }
             });
         });
     });
@@ -350,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = btn.dataset.id;
             prepararModalDenunciaCarregando(id);
             try {
-                const res = await fetch(`buscarDenuncia.php?id=${encodeURIComponent(id)}`, {
+                const res = await fetch(`${URL_BASE}/admScreen/buscarDenuncia.php?id=${encodeURIComponent(id)}`, {
                     headers: { "Accept": "application/json" }
                 });
                 const data = await lerJson(res);
@@ -385,7 +400,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 formData.append("id", denunciaEmAnalise.id);
                 formData.append("motivo_recusa", motivo);
 
-                const res = await fetch("recusarDenuncia.php", {
+                const res = await fetch(URL_BASE + "/admScreen/recusarDenuncia.php", {
                     method: "POST",
                     body: formData
                 });
@@ -509,7 +524,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     formData.append("data_fim", dataFim);
                 }
 
-                const res = await fetch("resolverDenuncia.php", {
+                const res = await fetch(URL_BASE + "/admScreen/resolverDenuncia.php", {
                     method: "POST",
                     body: formData
                 });
@@ -552,7 +567,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 formData.append("acao", "revogar");
                 formData.append("id", id);
 
-                const res = await fetch("gerenciarBanimento.php", {
+                const res = await fetch(URL_BASE + "/admScreen/gerenciarBanimento.php", {
                     method: "POST",
                     body: formData
                 });
@@ -661,7 +676,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     formData.append("data_fim", dataFim);
                 }
 
-                const res = await fetch("gerenciarBanimento.php", {
+                const res = await fetch(URL_BASE + "/admScreen/gerenciarBanimento.php", {
                     method: "POST",
                     body: formData
                 });
@@ -716,7 +731,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (card.dataset.data) meta.push(card.dataset.data);
             meta.push(card.dataset.statusLabel);
 
-            const link = card.dataset.publicado === "1" ? `../userScreen/post.php?id=${encodeURIComponent(card.dataset.id)}` : null;
+            const link = card.dataset.publicado === "1" ? `${URL_BASE}/userScreen/post.php?id=${encodeURIComponent(card.dataset.id)}` : null;
             abrirVisualizacao(card.dataset.titulo, meta.join(" • "), link);
 
             visCorpo.replaceChildren();
@@ -942,7 +957,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderEstado(visCorpo, "carregando", "Carregando artigo e perguntas...");
 
             try {
-                const res = await fetch(`buscarArtigo.php?id=${encodeURIComponent(id)}`, {
+                const res = await fetch(`${URL_BASE}/admScreen/buscarArtigo.php?id=${encodeURIComponent(id)}`, {
                     headers: { "Accept": "application/json" }
                 });
                 const data = await lerJson(res);
@@ -964,7 +979,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 7. DECISÕES DE MODERAÇÃO (aprovar / reprovar / reverter IA / reanalisar)
     //    Regras validadas também no backend (moderacao/regras.php).
     // =========================================================================
-    const ENDPOINT_MODERACAO = { post: "moderarPost.php", artigo: "moderarArtigo.php" };
+    const ENDPOINT_MODERACAO = { post: URL_BASE + "/admScreen/moderarPost.php", artigo: URL_BASE + "/admScreen/moderarArtigo.php" };
     const decisaoEls = {
         titulo: document.getElementById("decisao-titulo"),
         subtitulo: document.getElementById("decisao-subtitulo"),
@@ -1118,7 +1133,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const formData = new FormData();
                 formData.append("id", id);
 
-                const res = await fetch("excluiCard.php", {
+                const res = await fetch(URL_BASE + "/admScreen/excluiCard.php", {
                     method: "POST",
                     body: formData
                 });

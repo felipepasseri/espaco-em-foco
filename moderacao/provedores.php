@@ -760,15 +760,26 @@ final class ProvedorOpenAIModeracao implements ProvedorModeracaoIA
                 $scores[$cat] = (float) $v;
             }
         }
+        // category_applied_input_types: em quais tipos de entrada (text/image) cada categoria foi avaliada.
+        // null = a API não informou: considera tudo avaliado, como antes.
+        $tipos = null;
+        if (isset($resultado['category_applied_input_types']) && is_array($resultado['category_applied_input_types'])) {
+            $tipos = [];
+            foreach ($resultado['category_applied_input_types'] as $cat => $lista) {
+                $tipos[$cat] = array_values(array_filter((array) $lista, 'is_string'));
+            }
+        }
         return ['fonte' => $fonte, 'scores' => $scores, 'flagged' => !empty($resultado['flagged']),
-            'categorias' => array_keys(array_filter((array) ($resultado['categories'] ?? [])))];
+            'categorias' => array_keys(array_filter((array) ($resultado['categories'] ?? []))), 'tipos' => $tipos];
     }
 
     /** Converte as pontuações no esquema da plataforma (decisão, violações, resumo). */
     private function converter(array $avaliacoes, PacoteModeracao $pacote): array
     {
-        $limiarRecusa = (float) ($this->cfg['limiar_recusa'] ?? 0.9);
-        $limiarSinal = (float) ($this->cfg['limiar_sinalizacao'] ?? 0.5);
+        $limiarRecusa = (float) ($this->cfg['limiar_recusa'] ?? MODERACAO_LIMIAR_RECUSA_PADRAO);
+        // A sinalização nunca fica acima da recusa (configuração incoerente não esconde conteúdo do admin)
+        $limiarSinal = min((float) ($this->cfg['limiar_sinalizacao'] ?? MODERACAO_LIMIAR_SINALIZACAO_PADRAO), $limiarRecusa);
+        $naoAvaliadasImagem = [];
 
         $violacoes = [];
         $recusar = false;
@@ -777,6 +788,12 @@ final class ProvedorOpenAIModeracao implements ProvedorModeracaoIA
 
         foreach ($avaliacoes as $ref => $av) {
             foreach (self::MAPA as $catApi => [$catPlataforma, $sev, $podeRecusar, $limiarProprio]) {
+                // Categoria que a API não avaliou neste tipo de entrada (ex.: ódio em imagem): a nota
+                // vem 0 e NÃO significa "seguro" — fica registrada para o resumo da revisão humana.
+                if ($av['fonte'] === 'IMAGE' && $av['tipos'] !== null && !in_array('image', $av['tipos'][$catApi] ?? [], true)) {
+                    $naoAvaliadasImagem[$catPlataforma] = true;
+                    continue;
+                }
                 $score = $av['scores'][$catApi] ?? 0.0;
                 $marcadaPelaApi = in_array($catApi, $av['categorias'], true);
                 $limiar = $limiarProprio ?? $limiarSinal;
@@ -809,15 +826,23 @@ final class ProvedorOpenAIModeracao implements ProvedorModeracaoIA
         }, array_slice($violacoes, 0, MODERACAO_MAX_VIOLACOES));
         $categorias = array_values(array_unique(array_column($violacoes, 'category')));
 
+        // Aviso sobre categorias que o classificador não avalia em imagens
+        $avisoImagem = '';
+        if ($naoAvaliadasImagem) {
+            $avisoImagem = ' Nas imagens, o classificador não avalia: '
+                . implode(', ', array_map('moderacaoRotuloCategoria', array_keys($naoAvaliadasImagem)))
+                . ' — confira esses pontos nas imagens durante a revisão.';
+        }
+
         if (!$violacoes) {
             return [
                 'decision' => 'NO_VIOLATION_FOUND', 'confidence' => 'MEDIUM', 'severity' => 'NONE',
                 'categories' => [], 'violations' => [],
-                'summary' => 'O classificador de moderação não encontrou conteúdo sexual, ódio, assédio, ameaça, violência, autolesão ou atividade ilícita. Ele não avalia golpes, spam, dados pessoais nem links: confira esses pontos na revisão.',
+                'summary' => 'O classificador de moderação não encontrou conteúdo sexual, ódio, assédio, ameaça, violência, autolesão ou atividade ilícita. Ele não avalia golpes, spam, dados pessoais nem links: confira esses pontos na revisão.' . $avisoImagem,
             ];
         }
 
-        $confianca = $maiorScore >= $limiarRecusa ? 'HIGH' : ($maiorScore >= 0.7 ? 'MEDIUM' : 'LOW');
+        $confianca = $maiorScore >= $limiarRecusa ? 'HIGH' : ($maiorScore >= MODERACAO_LIMIAR_CONFIANCA_MEDIA ? 'MEDIUM' : 'LOW');
         if ($recusar) {
             // Severidade da recusa: a das categorias que ultrapassaram o limiar (no mínimo MEDIUM)
             $severidade = self::ORDEM_SEVERIDADE[$severidade] < 2 ? 'MEDIUM' : $severidade;
@@ -831,7 +856,7 @@ final class ProvedorOpenAIModeracao implements ProvedorModeracaoIA
             'summary' => ($recusar
                 ? 'O classificador de moderação encontrou conteúdo com pontuação alta em categoria proibida: '
                 : 'O classificador de moderação sinalizou possível violação, abaixo do limiar de recusa automática: ')
-                . implode(', ', array_map('moderacaoRotuloCategoria', $categorias)) . '.',
+                . implode(', ', array_map('moderacaoRotuloCategoria', $categorias)) . '.' . $avisoImagem,
         ];
     }
 

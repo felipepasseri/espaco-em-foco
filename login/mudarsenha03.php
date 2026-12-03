@@ -1,8 +1,9 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
     session_start();
 
     if (!isset($_SESSION['permitido_reset'])) {
-        header("Location: mudarsenha.php");
+        header("Location: " . URL_BASE . "/login/mudarsenha.php");
         exit;
     }
     else{
@@ -13,13 +14,14 @@
 <!doctype html>
 <html lang="en">
 
-<head>
+<head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mudar Senha</title>
-  <link rel="stylesheet" href="../style.css" />
-  <script src="../scripts/index.js" type="module" defer></script>
-  <script src="mudarsenha03.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <script src="<?= URL_BASE ?>/login/mudarsenha03.js" defer></script>
 </head>
 
 <body>
@@ -31,7 +33,7 @@
     <div>
         Redefinir senha<br>
         Um código foi enviado para seu email, digite ele aqui:<br>
-        <form method="POST" action="mudarsenha04.php">
+        <form method="POST" action="<?= URL_BASE ?>/login/mudarsenha04.php">
             <div class="code">
                 <input
                   type="text"

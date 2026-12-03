@@ -1,13 +1,15 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-  header("Location: ../index.php");
+  header("Location: " . URL_BASE . "/index.php");
   exit;
 }
 require_once __DIR__ . '/../login/verify-user.php';
 require_once __DIR__ . '/../config.php';
 require_once 'user-functions.php';
 require_once 'calcularXp.php';
+require_once __DIR__ . '/../conquistas/vitrine.php';
 
 // Administradores também podem usar a área comum ("Ver como usuário"),
 // mantendo suas permissões; o retorno ao painel fica no botão "Admin" do header.
@@ -57,24 +59,33 @@ try {
   $stmtArtigos->execute(['email' => $_SESSION['user'], 'username' => $userData['nomeDeUsuario']]);
   $artigos = $stmtArtigos->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-  echo 'Erro: ' . $e->getMessage();
+  error_log('[home-user] ' . $e->getMessage());
+}
+
+// Conquistas (prévia e contagem). Uma falha aqui não derruba a página.
+$catalogoConquistas = null;
+try {
+  $catalogoConquistas = ServicoConquistas::com($pdo)->catalogoDoUsuario($_SESSION['user'], false);
+} catch (Throwable $e) {
+  error_log('[home-user] conquistas: ' . $e->getMessage());
 }
 ?>
 <!doctype html>
 <html lang="en">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home</title>
-  <link rel="stylesheet" href="../global.css" />
-  <link rel="stylesheet" href="../topics.css" />
-  <link rel="stylesheet" href="../style.css" />
-  <script src="../scripts/index.js" type="module" defer></script>
-  <script src="../scripts/apiCards.js" defer></script>
-  <script src="../scripts/selo-admin.js" defer></script>
-  <script src="../scripts/minhas-publicacoes.js" defer></script>
-  <script src="home-user.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/apiCards.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/minhas-publicacoes.js" defer></script>
+  <script src="<?= URL_BASE ?>/userScreen/home-user.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </head>
 
 <body>
@@ -82,15 +93,15 @@ try {
     <?php include __DIR__ . "/../navBar.php"; ?>
   </header>
   <main class="home-user-main">
-    <section class="profile-dashboard">
+    <section class="profile-dashboard" id="inicio">
       <div class="user-info">
         <div class="user-banner">
-          <img src="../<?= $userData['bannerPerfil'] ?>" alt="Banner do Perfil" class="banner-img" />
+          <img src="<?= URL_BASE ?>/<?= $userData['bannerPerfil'] ?>" alt="Banner do Perfil" class="banner-img" />
         </div>
 
         <div class="user-profile">
           <div class="profile-avatar">
-            <img src="../<?= $userData['fotoPerfil'] ?>" alt="Foto de Perfil" class="avatar-img" />
+            <img src="<?= URL_BASE ?>/<?= $userData['fotoPerfil'] ?>" alt="Foto de Perfil" class="avatar-img" />
           </div>
           <div class="profile-details">
             <h1 class="user-name nome-com-selo"><?= htmlspecialchars($userData['nome'] . " " . $userData['sobrenome']) ?><?= ((int) ($userroles['codTypeRoles'] ?? 0) === 1) ? seloAdminHtml('lg') : '' ?></h1>
@@ -107,7 +118,7 @@ try {
             </div>
           </div>
           <div class="profile-actions">
-            <a href="edit-profile/editar-perfil.php" class="button btn-edit" style="font-size: 0.9rem;">Editar Perfil</a>
+            <a href="<?= URL_BASE ?>/userScreen/edit-profile/editar-perfil.php" class="button btn-edit" style="font-size: 0.9rem;">Editar Perfil</a>
           </div>
         </div>
 
@@ -125,26 +136,26 @@ try {
       <div class="user-extra-stats">
         <div class="extra-stats-grid">
 
-          <div class="extra-card">
-            <img src="medalha.png" alt="Medalha" class="extra-icon" />
+          <div class="extra-card" data-conquistas-abrir role="button" tabindex="0" style="cursor: pointer;" title="Ver todas as conquistas">
+            <img src="<?= URL_BASE ?>/userScreen/medalha.png" alt="Medalha" class="extra-icon" />
             <span class="extra-title">Conquistas</span>
-            <span class="extra-value">24</span>
+            <span class="extra-value" id="user-conquistas-total"><?= $catalogoConquistas ? (int) $catalogoConquistas['desbloqueadas'] . ' / ' . (int) $catalogoConquistas['total'] : '—' ?></span>
           </div>
 
           <div class="extra-card" id="btn-camada" style="cursor: pointer;" title="Abrir Árvore de Camadas">
-            <img src="camada.png" alt="Camada" class="extra-icon" />
+            <img src="<?= URL_BASE ?>/userScreen/camada.png" alt="Camada" class="extra-icon" />
             <span class="extra-title">Camada</span>
             <span class="extra-value" id="user-current-camada"><?php echo htmlspecialchars($userCamada['nome_camada']); ?></span>
           </div>
 
           <div class="extra-card" id="btn-ranking" style="cursor: pointer;">
-            <img src="../img/rank-icon.png" alt="Ranking" class="extra-icon" />
+            <img src="<?= URL_BASE ?>/img/rank-icon.png" alt="Ranking" class="extra-icon" />
             <span class="extra-title">Ranking</span>
             <span class="extra-value ranking-destaque">#<?= $userRank ?></span>
           </div>
 
           <div class="extra-card">
-            <img src="estrela.png" alt="Estrela" class="extra-icon" />
+            <img src="<?= URL_BASE ?>/userScreen/estrela.png" alt="Estrela" class="extra-icon" />
             <span class="extra-title">XP Atual</span>
             <span class="extra-value xp-value-small"><?php echo formatarXP($userpoints) . " / " . formatarXP($xpProximoNivel); ?></span>
           </div>
@@ -153,7 +164,9 @@ try {
       </div>
     </section>
 
-    <section class="dashboard-row-2">
+    <?= $catalogoConquistas ? conquistasVitrineHtml($catalogoConquistas, (string) $userData['nomeDeUsuario'], true) : '' ?>
+
+    <section class="dashboard-row-2" id="missoes">
       <div class="missions-container">
         <h2 class="section-title">Missões Espaciais</h2>
 
@@ -223,7 +236,7 @@ try {
                 }
               }
               ?>
-              <a href="article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-item <?= $classeStatus ?>" <?= $cooldownEnd ? 'data-cooldown="' . $cooldownEnd . '" data-texto-padrao="' . htmlspecialchars($textoPadrao) . '"' : '' ?>>
+              <a href="<?= URL_BASE ?>/userScreen/article-screen/artigo.php?id=<?= $artigo['id'] ?>" class="article-item <?= $classeStatus ?>" <?= $cooldownEnd ? 'data-cooldown="' . $cooldownEnd . '" data-texto-padrao="' . htmlspecialchars($textoPadrao) . '"' : '' ?>>
                 <span class="article-name"><?= htmlspecialchars($artigo['titulo']) ?></span>
                 <span class="article-xp"><?= $textoXp ?></span>
               </a>
@@ -292,7 +305,7 @@ try {
       </ul>
     </section>
 
-    <section class="topics">
+    <section class="topics" id="topicos">
       <h1 class="section-title">Explore por tópicos</h1>
       <ul class="topic-card-menu">
         <li class="pesquisa">

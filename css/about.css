@@ -34,9 +34,45 @@
 }
 
 
-.about .content-container .img-about img {
+.about .content-container .img-about img,
+.about .content-container .img-about .sobre-icone {
     width: 300px;
     height: 300px;
+    display: block;
+}
+
+/* Ilustrações SVG da seção (sobre-icones.php): brilho suave e animações leves */
+.sobre-icone {
+    overflow: visible;
+    filter: drop-shadow(0 0 18px rgba(85, 43, 226, 0.35));
+}
+.sobre-icone .sobre-flutuar { animation: sobre-flutuar 6s ease-in-out infinite; }
+.sobre-icone .sobre-cintilar { animation: sobre-cintilar 3.5s ease-in-out infinite; }
+.sobre-icone .sobre-pulsar { animation: sobre-pulsar 4s ease-in-out infinite; transform-origin: 150px 150px; }
+.sobre-icone .sobre-chama { animation: sobre-chama 0.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+.sobre-icone .sobre-girar { animation: sobre-girar 18s linear infinite; transform-origin: 150px 150px; }
+.sobre-icone .sobre-girar-reverso { animation: sobre-girar 26s linear infinite reverse; transform-origin: 150px 150px; }
+.sobre-icone .sobre-girar-lento { animation: sobre-girar 60s linear infinite; transform-origin: 150px 150px; }
+.sobre-icone .sobre-balancar { animation: sobre-balancar 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
+.sobre-icone .sobre-orbita { animation: sobre-tracejado 12s linear infinite; }
+
+@keyframes sobre-flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes sobre-cintilar { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.35; } }
+@keyframes sobre-pulsar { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.75; transform: scale(0.96); } }
+@keyframes sobre-chama { from { transform: scaleY(0.85); } to { transform: scaleY(1.1); } }
+@keyframes sobre-girar { to { transform: rotate(360deg); } }
+@keyframes sobre-balancar { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+@keyframes sobre-tracejado { to { stroke-dashoffset: -140; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .sobre-icone * { animation: none !important; }
+}
+
+/* Telas médias: ilustração um pouco menor e texto ocupando a largura */
+@media screen and (max-width: 860px) {
+    .about .content-container { gap: 32px; }
+    .about .content-container .text-content { width: 100%; }
+    .about .content-container .img-about .sobre-icone { width: 260px; height: 260px; }
 }
 
 @media screen and (max-width: 425px) {
@@ -44,9 +80,10 @@
         gap: 30px;
     }
 
-    .about .content-container .img-about img {
-        width: 256px;
-        height: 256px;
+    .about .content-container .img-about img,
+    .about .content-container .img-about .sobre-icone {
+        width: 220px;
+        height: 220px;
     }
 
     .about .content-container .text-content h1 {

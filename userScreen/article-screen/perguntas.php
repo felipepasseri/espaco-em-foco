@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../../login/login.php");
+    header("Location: " . URL_BASE . "/login/login.php");
     exit();
 }
 
@@ -10,25 +11,25 @@ verificarUsuario($_SESSION['user']);
 
 $id_artigo = isset($_GET['id_artigo']) ? (int)$_GET['id_artigo'] : 0;
 if ($id_artigo === 0) {
-    header("Location: ../home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit();
 }
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiz - Espaço em Foco</title>
-    <link rel="stylesheet" href="../../global.css" />
-    <link rel="stylesheet" href="../../style.css" />
-    <link rel="stylesheet" href="../../css/perguntas.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/css/perguntas.css" />
 </head>
 <body class="quiz-body fade-in animate">
     
     <!-- HEADER -->
     <header class="quiz-header">
-        <a href="artigo.php?id=<?= $id_artigo ?>" class="btn-voltar">← Voltar para o artigo</a>
+        <a href="<?= URL_BASE ?>/userScreen/article-screen/artigo.php?id=<?= $id_artigo ?>" class="btn-voltar">← Voltar para o artigo</a>
         <div class="quiz-stats">
             <span class="dificuldade-badge" id="dificuldade-badge">--</span>
             <span class="xp-badge" id="xp-badge">+-- XP</span>
@@ -45,7 +46,7 @@ if ($id_artigo === 0) {
         <div id="error-screen" class="error-container" style="display: none;">
             <h2 id="error-title">Ops!</h2>
             <p id="error-message">Houve um problema ao carregar.</p>
-            <a href="../home-user.php" class="btn-back-panel">Voltar para o Painel</a>
+            <a href="<?= URL_BASE ?>/userScreen/home-user.php" class="btn-back-panel">Voltar para o Painel</a>
         </div>
 
         <!-- TELA DO QUIZ -->
@@ -89,7 +90,7 @@ if ($id_artigo === 0) {
             <p id="result-message" class="result-message"></p>
             
             <div class="result-actions">
-                <a href="../home-user.php" class="btn-back-panel">Voltar ao Painel</a>
+                <a href="<?= URL_BASE ?>/userScreen/home-user.php" class="btn-back-panel">Voltar ao Painel</a>
             </div>
         </div>
 
@@ -98,6 +99,8 @@ if ($id_artigo === 0) {
     <script>
         const id_artigo = <?= $id_artigo ?>;
     </script>
-    <script src="../../scripts/perguntas.js" defer></script>
+    <script src="<?= URL_BASE ?>/scripts/perguntas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 </html>

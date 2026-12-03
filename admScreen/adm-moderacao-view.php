@@ -19,6 +19,19 @@ const ADM_FILTROS_MODERACAO = [
     'recusado_adm' => 'Recusados pela ADM',
 ];
 
+/**
+ * Situações que NÃO aparecem em "Todos": conteúdos sinalizados pela IA ainda sem decisão
+ * administrativa ficam só nas próprias categorias ("Suspeitos" e "Recusados pela IA").
+ * Depois que um administrador decide, o status muda e o item passa a aparecer em "Todos".
+ */
+const ADM_FILTROS_FORA_DE_TODOS = ['suspeito', 'recusado_ia'];
+
+/** O conteúdo aparece na categoria "Todos"? */
+function admModeracaoVisivelEmTodos(array $l): bool
+{
+    return !in_array($l['mod_filtro'] ?? '', ADM_FILTROS_FORA_DE_TODOS, true);
+}
+
 const ADM_ROTULOS_DECISAO_IA = ['REJECT' => 'Recusar', 'FLAG_FOR_REVIEW' => 'Suspeito — revisar', 'NO_VIOLATION_FOUND' => 'Sem violações'];
 const ADM_ROTULOS_NIVEL = ['NONE' => 'Nenhuma', 'LOW' => 'Baixa', 'MEDIUM' => 'Média', 'HIGH' => 'Alta', 'CRITICAL' => 'Crítica'];
 const ADM_ROTULOS_FONTE = ['TEXT' => 'Texto', 'IMAGE' => 'Imagem', 'TEXT_IMAGE_COMBINATION' => 'Texto + imagem', 'QUIZ' => 'Quiz'];
@@ -41,8 +54,9 @@ function admModData(?string $data): ?string
 function admPillsModeracao(string $grupo, array $itens): string
 {
     $contagem = array_count_values(array_column($itens, 'mod_filtro'));
-    $html = '<div class="adm-filter-pills" data-filter-group="' . admModEsc($grupo) . '">'
-        . '<button class="filter-pill active" data-filter="all">Todos (' . count($itens) . ')</button>';
+    $totalTodos = count(array_filter($itens, 'admModeracaoVisivelEmTodos'));
+    $html = '<div class="adm-filter-pills" data-filter-group="' . admModEsc($grupo) . '" data-excluir-todos="' . admModEsc(implode(',', ADM_FILTROS_FORA_DE_TODOS)) . '">'
+        . '<button class="filter-pill active" data-filter="all">Todos (' . $totalTodos . ')</button>';
     foreach (ADM_FILTROS_MODERACAO as $chave => $rotulo) {
         $n = $contagem[$chave] ?? 0;
         $html .= '<button class="filter-pill' . ($n === 0 ? ' is-vazio' : '') . '" data-filter="' . $chave . '">'

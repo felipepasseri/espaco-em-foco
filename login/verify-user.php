@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 
 require_once __DIR__ . '/../config.php';
 
@@ -99,6 +100,7 @@ function renderizarTelaBanimento($banimento)
     <!DOCTYPE html>
     <html lang="pt-br">
     <head>
+    <?= tagUrlBase() ?>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Conta Banida - Espaço em Foco</title>
@@ -110,7 +112,10 @@ function renderizarTelaBanimento($banimento)
             }
             body {
                 min-height: 100vh;
+                /* Mesmo fundo espacial do site (img/fundo-espacial.*), com reserva em gradiente */
                 background: radial-gradient(circle at 50% 20%, #170d3d 0%, #04001F 80%);
+                background: linear-gradient(rgba(4, 0, 31, 0.45), rgba(4, 0, 31, 0.7)), url('<?= URL_BASE ?>/img/fundo-espacial.jpg') center / cover no-repeat fixed, #04001F;
+                background: linear-gradient(rgba(4, 0, 31, 0.45), rgba(4, 0, 31, 0.7)), image-set(url('<?= URL_BASE ?>/img/fundo-espacial.webp') type('image/webp'), url('<?= URL_BASE ?>/img/fundo-espacial.jpg') type('image/jpeg')) center / cover no-repeat fixed, #04001F;
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
                 color: #fff;
                 display: flex;
@@ -287,7 +292,7 @@ function renderizarTelaBanimento($banimento)
             </div>
 
             <div class="ban-actions">
-                <a href="/logoff.php" class="btn-action btn-logout">
+                <a href="<?= URL_BASE ?>/logoff.php" class="btn-action btn-logout">
                     Encerrar Sessão
                 </a>
             </div>

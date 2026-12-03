@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 /**
  * Situação das publicações do próprio usuário (posts e artigos).
  *
@@ -68,7 +69,7 @@ try {
 
         $url = null;
         if ($status === 'APROVADO') {
-            $url = $tipo === 'post' ? 'post.php?id=' . (int) $l['id'] : 'article-screen/artigo.php?id=' . (int) $l['id'];
+            $url = $tipo === 'post' ? URL_BASE . '/userScreen/post.php?id=' . (int) $l['id'] : URL_BASE . '/userScreen/article-screen/artigo.php?id=' . (int) $l['id'];
         }
 
         return [

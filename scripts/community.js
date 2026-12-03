@@ -44,7 +44,7 @@
             page: page
         });
 
-        fetch(`../api/api-community.php?${params}`)
+        fetch(`${URL_BASE}/api/api-community.php?${params}`)
             .then(res => res.json())
             .then(data => {
                 if (!append) postsContainer.innerHTML = '';
@@ -80,14 +80,14 @@
     function createPostCard(post) {
         const card = document.createElement('a');
         card.className = 'post-card';
-        card.href = `post.php?id=${post.id}`;
+        card.href = `${URL_BASE}/userScreen/post.php?id=${post.id}`;
 
-        const foto = post.fotoPerfil ? `../${post.fotoPerfil}` : '../img/user-profile-default.jpg';
+        const foto = post.fotoPerfil ? `${URL_BASE}/${post.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
         const desc = post.desc_post ? post.desc_post.replace(/<[^>]*>/g, '').substring(0, 180) + '...' : '';
 
         let imageHtml = '';
         if (post.primeira_img) {
-            imageHtml = `<img src="../${post.primeira_img}" alt="" class="post-card-image" />`;
+            imageHtml = `<img src="${URL_BASE}/${post.primeira_img}" alt="" class="post-card-image" />`;
         }
 
         card.innerHTML = `
@@ -173,13 +173,13 @@
     // 6. AMIGOS (Sidebar)
     // ==========================================
     function loadFriends() {
-        fetch('../api/api-friends.php')
+        fetch(URL_BASE + '/api/api-friends.php')
             .then(res => res.json())
             .then(data => {
                 friendsList.innerHTML = '';
                 if (data.friends && data.friends.length > 0) {
                     data.friends.forEach(friend => {
-                        const foto = friend.fotoPerfil ? `../${friend.fotoPerfil}` : '../img/user-profile-default.jpg';
+                        const foto = friend.fotoPerfil ? `${URL_BASE}/${friend.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
                         const li = document.createElement('li');
                         li.className = 'friend-item hover-trigger';
                         li.setAttribute('data-avatar', foto);
@@ -216,13 +216,13 @@
         friendsModal.classList.remove('hidden');
         friendsModalList.innerHTML = '<div style="text-align:center; padding: 20px; color: #a09bba;">Carregando...</div>';
 
-        fetch('../api/api-friends.php?all=1')
+        fetch(URL_BASE + '/api/api-friends.php?all=1')
             .then(res => res.json())
             .then(data => {
                 friendsModalList.innerHTML = '';
                 if (data.friends && data.friends.length > 0) {
                     data.friends.forEach(friend => {
-                        const foto = friend.fotoPerfil ? `../${friend.fotoPerfil}` : '../img/user-profile-default.jpg';
+                        const foto = friend.fotoPerfil ? `${URL_BASE}/${friend.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
                         const li = document.createElement('li');
                         li.className = 'user-list-item';
                         li.innerHTML = `
@@ -261,7 +261,7 @@
         const trigger = e.target.closest('.hover-trigger');
         if (trigger) {
             clearTimeout(hoverTimeout);
-            document.getElementById('hc-avatar').src = trigger.dataset.avatar || '../img/user-profile-default.jpg';
+            document.getElementById('hc-avatar').src = trigger.dataset.avatar || URL_BASE + '/img/user-profile-default.jpg';
             document.getElementById('hc-username').innerText = trigger.dataset.user || '';
             if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name || '';
@@ -298,7 +298,7 @@
             e.preventDefault();
             const username = trigger.dataset.username;
             if (username) {
-                window.location.href = `/userScreen/profile.php?user=${encodeURIComponent(username)}`;
+                window.location.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(username)}`;
             }
         }
     });

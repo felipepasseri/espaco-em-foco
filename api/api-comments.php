@@ -12,6 +12,7 @@ verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
+require_once __DIR__ . '/../conquistas/servico.php';
 
 $email = $_SESSION['user'];
 $method = $_SERVER['REQUEST_METHOD'];
@@ -108,6 +109,10 @@ try {
             echo json_encode(['success' => false, 'error' => 'Dados incompletos']);
             exit();
         }
+        if (mb_strlen($comentario) > 2000) {
+            echo json_encode(['success' => false, 'error' => 'O comentário deve ter no máximo 2000 caracteres.']);
+            exit();
+        }
 
         $stmt = $pdo->prepare("
             INSERT INTO comentarios_post (id_post, parent_id, nome_usuario, comentario)
@@ -120,10 +125,15 @@ try {
             'comentario' => $comentario
         ]);
 
-        echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
+        $idComentario = $pdo->lastInsertId();
+        // Conquistas de comentários (só contam comentários em posts aprovados)
+        $conquistasNovas = ServicoConquistas::verificarSemFalhar($pdo, $email, ['comentarios']);
+
+        echo json_encode(['success' => true, 'id' => $idComentario, 'conquistas_novas' => $conquistasNovas]);
     }
 
 } catch (PDOException $e) {
+    error_log('[api-comments] ' . $e->getMessage());
     echo json_encode(['error' => 'Erro interno']);
 }
 

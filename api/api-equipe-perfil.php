@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 /**
  * Prévia pública do perfil de um criador do site (seção "Conheça nossa equipe").
  *
@@ -67,7 +68,7 @@ try {
     }
 
     $camada = getCamadaPorXP($pdo, (int) $u['xp']);
-    $foto = !empty($u['fotoPerfil']) ? ltrim($u['fotoPerfil'], '/') : 'img/user-profile-default.jpg';
+    $foto = urlArquivoPublico($u['fotoPerfil'] ?? '');
 
     header('Cache-Control: public, max-age=60');
     responderPerfilEquipe(200, [

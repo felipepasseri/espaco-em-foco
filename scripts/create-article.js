@@ -383,7 +383,7 @@
         submitBtn.disabled = true;
         submitBtn.innerText = 'Salvando...';
 
-        fetch('../api/api-create-article.php', {
+        fetch(URL_BASE + '/api/api-create-article.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -392,7 +392,7 @@
         .then(data => {
             if (data.success) {
                 alert(data.message || 'Artigo enviado! Ele passará por uma verificação automática e pela revisão de um administrador antes de ser publicado.');
-                window.location.href = 'community.php';
+                window.location.href = URL_BASE + '/userScreen/community.php';
             } else {
                 alert('Falha ao salvar: ' + (data.error || 'Erro desconhecido.'));
                 submitBtn.disabled = false;

@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-  header("Location: ../index.php");
+  header("Location: " . URL_BASE . "/index.php");
   exit();
 }
 require_once __DIR__ . '/../login/verify-user.php';
@@ -23,13 +24,14 @@ try {
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Criar Novo Artigo - Espaço em Foco</title>
   <meta name="description" content="Crie um novo artigo educativo para a comunidade Espaço em Foco" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="../css/create-article.css" />
-  <script src="../scripts/create-article.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <link rel="stylesheet" href="<?= URL_BASE ?>/css/create-article.css" />
+  <script src="<?= URL_BASE ?>/scripts/create-article.js" defer></script>
 </head>
 
 <body>
@@ -39,7 +41,7 @@ try {
 
   <main class="create-article-main">
 
-    <a href="community.php" class="create-back-btn">← Voltar para o Fórum</a>
+    <a href="<?= URL_BASE ?>/userScreen/community.php" class="create-back-btn">← Voltar para o Fórum</a>
 
     <div class="create-article-container">
       <h1 class="create-article-title">Novo Artigo Educativo</h1>
@@ -105,6 +107,8 @@ try {
   </main>
 
   <?php include_once "../footer.php" ?>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 
 </html>

@@ -1,7 +1,8 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-  header("Location: ../index.php");
+  header("Location: " . URL_BASE . "/index.php");
   exit();
 }
 require_once __DIR__ . '/../login/verify-user.php';
@@ -14,7 +15,7 @@ require_once __DIR__ . '/user-functions.php'; // sqlEhAdmin(), seloAdminHtml()
 // converteria "2\"><script>" para 2, abrindo espaço para XSS refletido.
 $postId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if (!$postId) {
-  header("Location: community.php");
+  header("Location: " . URL_BASE . "/userScreen/community.php");
   exit();
 }
 
@@ -46,7 +47,7 @@ try {
   $post = $stmtPost->fetch(PDO::FETCH_ASSOC);
 
   if (!$post) {
-    header("Location: community.php");
+    header("Location: " . URL_BASE . "/userScreen/community.php");
     exit();
   }
 
@@ -87,15 +88,16 @@ try {
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= htmlspecialchars($post['titulo_post']) ?> - Espaço em Foco</title>
   <meta name="description" content="<?= htmlspecialchars(mb_strimwidth(strip_tags($post['desc_post']), 0, 160, '...')) ?>" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="../css/post.css" />
-  <script src="../scripts/selo-admin.js" defer></script>
-  <script src="../scripts/enviar-denuncia.js" defer></script>
-  <script src="../scripts/post.js" defer></script>
+  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+  <link rel="stylesheet" href="<?= URL_BASE ?>/css/post.css" />
+  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/enviar-denuncia.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/post.js" defer></script>
 </head>
 
 <body>
@@ -114,11 +116,11 @@ try {
     <article class="post-article" data-post-id="<?= $postId ?>">
 
       <div class="post-author-header">
-        <img src="../<?= htmlspecialchars($fotoPerfil) ?>" alt="Perfil" class="post-author-avatar" />
+        <img src="<?= URL_BASE ?>/<?= htmlspecialchars($fotoPerfil) ?>" alt="Perfil" class="post-author-avatar" />
         <div class="post-author-info">
           <span class="post-author-username hover-trigger"
                 data-admin="<?= !empty($post['is_admin']) ? '1' : '0' ?>" data-selo="servidor"
-                data-avatar="../<?= htmlspecialchars($fotoPerfil) ?>" data-user="<?= htmlspecialchars($post['nome_usuario_post']) ?>"
+                data-avatar="<?= URL_BASE ?>/<?= htmlspecialchars($fotoPerfil) ?>" data-user="<?= htmlspecialchars($post['nome_usuario_post']) ?>"
                 data-name="<?= htmlspecialchars($post['nome'] . ' ' . $post['sobrenome']) ?>"
                 data-level="<?= $post['userlevel'] ?>" data-xp="<?= $post['userpoints'] ?>"
                 data-followers="<?= $post['total_followers'] ?>" data-following="<?= $post['total_following'] ?>"
@@ -143,7 +145,7 @@ try {
         <div class="post-images-carousel" id="post-carousel">
           <div class="carousel-track" id="carousel-track">
             <?php foreach ($imagens as $img): ?>
-              <img src="../<?= htmlspecialchars($img) ?>" alt="Imagem do post" class="carousel-image" />
+              <img src="<?= URL_BASE ?>/<?= htmlspecialchars($img) ?>" alt="Imagem do post" class="carousel-image" />
             <?php endforeach; ?>
           </div>
           <?php if (count($imagens) > 1): ?>
@@ -274,6 +276,8 @@ try {
   </main>
 
   <?php include_once "../footer.php" ?>
+  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
+  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
 </body>
 
 </html>

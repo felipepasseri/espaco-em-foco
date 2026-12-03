@@ -1,14 +1,15 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../index.php");
+    header("Location: " . URL_BASE . "/index.php");
     exit;
 }
 
 require_once __DIR__ . '/../login/verify-user.php';
 $userroles = verificarUsuario($_SESSION['user']);
 if (!$userroles || $userroles['codTypeRoles'] == 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit;
 }
 
@@ -20,6 +21,7 @@ require_once __DIR__ . '/adm-moderacao-view.php';
 require_once __DIR__ . '/../moderacao/config.php';
 require_once __DIR__ . '/../moderacao/metricas.php';
 require_once __DIR__ . '/../moderacao/prompt-sistema.php';
+require_once __DIR__ . '/../conquistas/servico.php';
 
 $pdo = getDB();
 
@@ -41,6 +43,13 @@ $totalBanimentosAtivos = (int)$pdo->query("SELECT COUNT(*) FROM banimentos WHERE
 $totalPostsPendentes = (int)$pdo->query("SELECT COUNT(*) FROM postagens_forum WHERE avaliacao_adm = 'Em Analise'")->fetchColumn();
 $totalArtigosPendentes = (int)$pdo->query("SELECT COUNT(*) FROM artigo WHERE avaliacao_adm = 'Em Analise'")->fetchColumn();
 $totalTopicos = (int)$pdo->query("SELECT COUNT(*) FROM topiccards")->fetchColumn();
+// Conquistas ativas (badge da aba); falha aqui não derruba o painel (ex.: migração ainda não aplicada)
+try {
+    $totalConquistasAtivas = (new RepositorioConquistas($pdo))->contarAtivas();
+} catch (Throwable $e) {
+    error_log('[home-adm] conquistas: ' . $e->getMessage());
+    $totalConquistasAtivas = 0;
+}
 
 // 3. Listagens (consultas em lote, sem N+1 — ver adm-consultas.php)
 $denuncias = listarDenunciasParaPainel($pdo);
@@ -135,12 +144,14 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
 <html lang="pt-br">
 
 <head>
+    <?= tagUrlBase() ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel Administrativo - Espaço em Foco</title>
-    <link rel="stylesheet" href="../style.css" />
-    <link rel="stylesheet" href="styleadm.css" />
-    <script src="../scripts/home-adm.js" defer></script>
+    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
+    <link rel="stylesheet" href="<?= URL_BASE ?>/admScreen/styleadm.css" />
+    <script src="<?= URL_BASE ?>/scripts/home-adm.js" defer></script>
+    <script src="<?= URL_BASE ?>/scripts/conquistas-admin.js" defer></script>
 </head>
 
 <body>
@@ -182,7 +193,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                         <button type="button" class="btn-adm-outline" id="btn-abrir-novo-topico">
                             <?= admIcone('planeta') ?> Novo Tópico
                         </button>
-                        <a href="../userScreen/home-user.php" class="btn-adm-ghost" title="Navegar pela área comum mantendo as permissões de administrador">
+                        <a href="<?= URL_BASE ?>/userScreen/home-user.php" class="btn-adm-ghost" title="Navegar pela área comum mantendo as permissões de administrador">
                             <?= admIcone('olho') ?> Ver como Usuário
                         </a>
                     </div>
@@ -280,6 +291,10 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
             <button class="adm-tab-btn" data-tab="tab-topicos">
                 <?= admIcone('planeta') ?> Gerenciar Tópicos
                 <span class="tab-badge tab-badge-neutral"><?= $totalTopicos ?></span>
+            </button>
+            <button class="adm-tab-btn" data-tab="tab-conquistas">
+                <?= admIcone('trofeu') ?> Conquistas
+                <span class="tab-badge tab-badge-neutral" title="Conquistas ativas"><?= (int) $totalConquistasAtivas ?></span>
             </button>
         </nav>
 
@@ -403,7 +418,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                                 <?php endif; ?>
 
                                 <?php if ($isPostDen && $situacao === SITUACAO_PUB_DISPONIVEL): ?>
-                                    <a class="btn-adm-outline" href="../userScreen/post.php?id=<?= (int) $den['id_post'] ?>" target="_blank" rel="noopener">
+                                    <a class="btn-adm-outline" href="<?= URL_BASE ?>/userScreen/post.php?id=<?= (int) $den['id_post'] ?>" target="_blank" rel="noopener">
                                         <?= admIcone('externo') ?> Visualizar publicação
                                     </a>
                                 <?php elseif ($isPostDen): ?>
@@ -411,7 +426,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                                         <?= admIcone('externo') ?> Publicação indisponível
                                     </span>
                                 <?php else: ?>
-                                    <a class="btn-adm-outline" href="../userScreen/profile.php?user=<?= rawurlencode($den['nome_usuario_alvo']) ?>" target="_blank" rel="noopener">
+                                    <a class="btn-adm-outline" href="<?= URL_BASE ?>/userScreen/profile.php?user=<?= rawurlencode($den['nome_usuario_alvo']) ?>" target="_blank" rel="noopener">
                                         <?= admIcone('usuario') ?> Visualizar perfil
                                     </a>
                                 <?php endif; ?>
@@ -547,7 +562,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                             $dataPost = admData($post['created_at']);
                         ?>
                         <article class="adm-item-card glass-card adm-post-card"
-                            data-status="<?= admEsc($post['mod_filtro']) ?>"
+                            data-status="<?= admEsc($post['mod_filtro']) ?>"<?= admModeracaoVisivelEmTodos($post) ? '' : ' hidden' ?>
                             data-id="<?= (int) $post['id'] ?>"
                             data-titulo="<?= admEsc($post['titulo_post']) ?>"
                             data-autor="<?= admEsc($post['nome_usuario_post']) ?>"
@@ -589,7 +604,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                                     <?= admIcone('olho') ?> Ver Completo
                                 </button>
                                 <?php if ($post['mod_status'] === 'APROVADO'): ?>
-                                    <a class="btn-adm-outline" href="../userScreen/post.php?id=<?= (int) $post['id'] ?>" target="_blank" rel="noopener">
+                                    <a class="btn-adm-outline" href="<?= URL_BASE ?>/userScreen/post.php?id=<?= (int) $post['id'] ?>" target="_blank" rel="noopener">
                                         <?= admIcone('externo') ?> Abrir publicação
                                     </a>
                                 <?php endif; ?>
@@ -626,7 +641,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                             $nomeTopico = $art['nome_topico'] ?: 'Tópico #' . (int) $art['id_topic'];
                             $totalPerguntas = (int) $art['total_perguntas'];
                         ?>
-                        <article class="adm-item-card glass-card adm-art-card" data-status="<?= admEsc($art['mod_filtro']) ?>">
+                        <article class="adm-item-card glass-card adm-art-card" data-status="<?= admEsc($art['mod_filtro']) ?>"<?= admModeracaoVisivelEmTodos($art) ? '' : ' hidden' ?>>
                             <?php if (!empty($art['img_topico'])): ?>
                                 <div class="adm-art-capa" style="background-image: url('<?= admEsc(urlImagemAdm($art['img_topico'])) ?>');" role="img" aria-label="Imagem do tópico <?= admEsc($nomeTopico) ?>"></div>
                             <?php endif; ?>
@@ -663,7 +678,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
         </section>
 
         <!-- =======================================================
-             ABA: MODERAÇÃO POR IA (qualidade, custo e configuração)
+             ABA: MODERAÇÃO POR IA (qualidade e configuração)
         ======================================================= -->
         <?php
             $ma = $metricasIa['analises'];
@@ -687,7 +702,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                         <?php elseif (!$iaChaveConfigurada): ?>Chave da API não configurada (<?= admEsc(MODERACAO_PROVEDORES[$cfgIa['provedor']]['env_chave']) ?> ou ia_config.php). Conteúdos aguardam revisão humana.
                         <?php else: ?>Pré-moderação ativa.<?php endif; ?>
                     </strong>
-                    <span>Provedor: <?= admEsc(MODERACAO_PROVEDORES[$cfgIa['provedor']]['nome']) ?><?= !empty($cfgIa['nivel_gratuito']) ? ' (nível gratuito)' : '' ?> · Modelo: <?= admEsc($cfgIa['modelo']) ?> · Versão: <?= admEsc(moderacaoVersaoAnalise($cfgIa)) ?> · Limite diário: <?= (int) $cfgIa['limite_diario'] ?> análises</span>
+                    <span>Provedor: <?= admEsc(MODERACAO_PROVEDORES[$cfgIa['provedor']]['nome']) ?> · Modelo: <?= admEsc($cfgIa['modelo']) ?> · Limite diário: <?= (int) $cfgIa['limite_diario'] ?> análises</span>
                 </div>
             </div>
 
@@ -697,7 +712,6 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                 <div class="adm-ia-kpi"><span>Concordância IA × ADM</span><strong><?= $fmtPct($metricasIa['taxa_concordancia']) ?></strong><em><?= (int) $md['comparaveis'] ?> decisões comparáveis</em></div>
                 <div class="adm-ia-kpi"><span>Falsos positivos</span><strong><?= (int) $md['falsos_positivos'] ?></strong><em>recusas da IA revertidas</em></div>
                 <div class="adm-ia-kpi"><span>Violações não vistas</span><strong><?= (int) $md['violacoes_nao_identificadas'] ?></strong><em>"sem violação" recusados pela ADM</em></div>
-                <div class="adm-ia-kpi"><span>Custo estimado</span><strong>US$ <?= number_format((float) $ma['custo_usd'], 4, ',', '.') ?></strong><em><?= number_format((int) $ma['tokens_entrada'] + (int) $ma['tokens_saida'], 0, ',', '.') ?> tokens · média <?= $ma['duracao_media_ms'] ? number_format($ma['duracao_media_ms'] / 1000, 1, ',', '.') . ' s' : '—' ?></em></div>
             </div>
 
             <div class="adm-ia-paineis">
@@ -770,7 +784,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                                 <p class="adm-texto-quebravel"><?= admEsc($top['descTopic']) ?></p>
                             </div>
                             <div class="adm-topic-actions">
-                                <a href="editaCard.php?id=<?= (int) $top['id'] ?>" class="btn-adm-outline">
+                                <a href="<?= URL_BASE ?>/admScreen/editaCard.php?id=<?= (int) $top['id'] ?>" class="btn-adm-outline">
                                     <?= admIcone('lapis') ?> Editar
                                 </a>
                                 <button class="btn-adm-danger btn-excluir-topico" data-id="<?= (int) $top['id'] ?>" data-nome="<?= admEsc($top['nameTopic']) ?>">
@@ -781,6 +795,54 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+        </section>
+
+        <!-- =======================================================
+             ABA: CONQUISTAS (dados carregados por scripts/conquistas-admin.js)
+        ======================================================= -->
+        <section id="tab-conquistas" class="adm-tab-content">
+            <div class="adm-section-header">
+                <div>
+                    <h2 class="adm-section-title">Conquistas</h2>
+                    <p class="adm-section-subtitle">Crie e edite conquistas usando apenas as métricas do sistema. Nada é excluído: conquistas são desativadas e quem já desbloqueou mantém o registro.</p>
+                </div>
+                <div class="cq-adm-acoes">
+                    <button type="button" class="btn-adm-outline" id="cq-adm-retroativo-todas" title="Concede a todos os usuários que já cumprem os requisitos">
+                        <?= admIcone('recarregar') ?> Conceder retroativamente
+                    </button>
+                    <button type="button" class="btn-adm-primary" id="cq-adm-nova">
+                        <?= admIcone('mais') ?> Nova conquista
+                    </button>
+                </div>
+            </div>
+
+            <div class="cq-adm-filtros glass-card">
+                <label class="cq-adm-campo">
+                    <span class="detail-label">Categoria</span>
+                    <select id="cq-adm-filtro-categoria" class="adm-input"><option value="">Todas</option></select>
+                </label>
+                <label class="cq-adm-campo">
+                    <span class="detail-label">Tipo de objetivo</span>
+                    <select id="cq-adm-filtro-objetivo" class="adm-input"><option value="">Todos</option></select>
+                </label>
+                <label class="cq-adm-campo">
+                    <span class="detail-label">Situação</span>
+                    <select id="cq-adm-filtro-situacao" class="adm-input">
+                        <option value="">Todas</option>
+                        <option value="ativas">Ativas</option>
+                        <option value="inativas">Inativas</option>
+                    </select>
+                </label>
+                <label class="cq-adm-campo cq-adm-campo-busca">
+                    <span class="detail-label">Buscar</span>
+                    <input type="search" id="cq-adm-busca" class="adm-input" placeholder="Nome da conquista" maxlength="80" />
+                </label>
+            </div>
+
+            <p id="cq-adm-mensagem" class="cq-adm-mensagem" role="status" hidden></p>
+            <div id="cq-adm-lista" class="cq-adm-grade" aria-live="polite">
+                <p class="adm-meta-suave">Carregando conquistas...</p>
+            </div>
         </section>
     </main>
 
@@ -805,7 +867,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                         <div class="adm-detail-box">
                             <span class="detail-label" id="modal-denunciado-label">Usuário Denunciado:</span>
                             <div class="adm-pessoa">
-                                <img id="modal-denunciado-foto" src="../img/user-profile-default.jpg" alt="" class="adm-mini-avatar" />
+                                <img id="modal-denunciado-foto" src="<?= URL_BASE ?>/img/user-profile-default.jpg" alt="" class="adm-mini-avatar" />
                                 <div class="adm-pessoa-info">
                                     <strong class="adm-info-user" id="modal-denunciado-val">...</strong>
                                     <span class="detail-sub" id="modal-denunciado-email">...</span>
@@ -815,7 +877,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                         <div class="adm-detail-box">
                             <span class="detail-label">Denunciante:</span>
                             <div class="adm-pessoa">
-                                <img id="modal-denunciante-foto" src="../img/user-profile-default.jpg" alt="" class="adm-mini-avatar adm-mini-avatar-neutro" />
+                                <img id="modal-denunciante-foto" src="<?= URL_BASE ?>/img/user-profile-default.jpg" alt="" class="adm-mini-avatar adm-mini-avatar-neutro" />
                                 <span id="modal-denunciante-val" class="adm-pessoa-nome">...</span>
                             </div>
                         </div>
@@ -988,6 +1050,78 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
     </div>
 
     <!-- =======================================================
+         MODAL: CRIAR / EDITAR CONQUISTA
+    ======================================================= -->
+    <div id="modalConquista" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cq-form-titulo">
+        <div class="modal-content glass-card adm-modal-box adm-modal-largo cq-adm-modal">
+            <div class="modal-header adm-modal-header">
+                <div>
+                    <h3 id="cq-form-titulo">Nova conquista</h3>
+                    <span class="adm-modal-subtitle">O requisito é verificado automaticamente pelo sistema</span>
+                </div>
+                <button type="button" class="close-btn" id="cq-form-fechar" aria-label="Fechar">&times;</button>
+            </div>
+
+            <form id="cq-form" class="modal-body adm-modal-body" novalidate>
+                <input type="hidden" id="cq-form-id" />
+                <div class="cq-adm-previa cq-cat-quiz" id="cq-form-previa" aria-live="polite">
+                    <span class="cq-cartao-icone" id="cq-previa-icone"></span>
+                    <div>
+                        <strong id="cq-previa-nome">Nome da conquista</strong>
+                        <p id="cq-previa-descricao">Descrição da conquista</p>
+                        <span id="cq-previa-objetivo" class="adm-meta-suave"></span>
+                    </div>
+                </div>
+
+                <div class="cq-adm-form-grade">
+                    <div class="adm-form-group">
+                        <label for="cq-form-nome" class="detail-label">Nome</label>
+                        <input type="text" id="cq-form-nome" class="adm-input" maxlength="80" required />
+                    </div>
+                    <div class="adm-form-group">
+                        <label for="cq-form-categoria" class="detail-label">Categoria</label>
+                        <select id="cq-form-categoria" class="adm-input" required></select>
+                    </div>
+                    <div class="adm-form-group cq-adm-col-inteira">
+                        <label for="cq-form-descricao" class="detail-label">Descrição</label>
+                        <textarea id="cq-form-descricao" class="adm-textarea" rows="2" maxlength="255" required></textarea>
+                    </div>
+                    <div class="adm-form-group">
+                        <label for="cq-form-objetivo" class="detail-label">Tipo de objetivo (métrica)</label>
+                        <select id="cq-form-objetivo" class="adm-input" required></select>
+                        <span class="adm-meta-suave" id="cq-form-objetivo-ajuda"></span>
+                    </div>
+                    <div class="adm-form-group" id="cq-form-grupo-valor">
+                        <label for="cq-form-valor" class="detail-label">Meta (valor necessário)</label>
+                        <input type="number" id="cq-form-valor" class="adm-input" min="1" max="100000000" step="1" />
+                    </div>
+                    <div class="adm-form-group" id="cq-form-grupo-camada" hidden>
+                        <label for="cq-form-camada" class="detail-label">Camada a alcançar</label>
+                        <select id="cq-form-camada" class="adm-input"></select>
+                    </div>
+                    <div class="adm-form-group cq-adm-col-inteira">
+                        <label class="cq-adm-check">
+                            <input type="checkbox" id="cq-form-ativo" checked />
+                            <span>Ativa (visível para os usuários e concedida automaticamente)</span>
+                        </label>
+                    </div>
+                    <div class="adm-form-group cq-adm-col-inteira">
+                        <span class="detail-label" id="cq-form-icones-rotulo">Ícone</span>
+                        <input type="search" id="cq-form-icones-busca" class="adm-input" placeholder="Filtrar ícones" maxlength="40" aria-label="Filtrar ícones" />
+                        <div id="cq-form-icones" class="cq-adm-icones" role="radiogroup" aria-labelledby="cq-form-icones-rotulo"></div>
+                    </div>
+                </div>
+                <p id="cq-form-erro" class="cq-adm-erro" role="alert" hidden></p>
+            </form>
+
+            <div class="adm-modal-footer">
+                <button type="button" class="btn-adm-ghost" id="cq-form-cancelar">Cancelar</button>
+                <button type="button" class="btn-adm-primary" id="cq-form-salvar">Salvar conquista</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
          MODAL 4: VISUALIZAÇÃO DE CONTEÚDO (POST/ARTIGO)
     ======================================================= -->
     <div id="modalVisualizacao" class="modal-overlay hidden">
@@ -1055,7 +1189,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                 <button class="close-btn" id="fecharModalNovoTopico" aria-label="Fechar">&times;</button>
             </div>
 
-            <form action="adicionaCard2.php" method="POST" enctype="multipart/form-data">
+            <form action="<?= URL_BASE ?>/admScreen/adicionaCard2.php" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="redirect" value="home-adm.php" />
                 <div class="modal-body adm-modal-body">
                     <div class="adm-form-group">

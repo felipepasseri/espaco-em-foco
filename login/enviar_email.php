@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 /**
  * E-mail de verificação de conta.
  *
@@ -73,11 +74,20 @@ function segundosAteProximoEnvioVerificacao(PDO $pdo, string $email): int
     return max(0, $espera);
 }
 
+/**
+ * URL base para links enviados por e-mail (precisam ser absolutos).
+ * Localmente inclui a pasta do projeto (URL_BASE); em produção o site fica na raiz do domínio.
+ * Em produção o domínio é fixo de propósito: usar o cabeçalho Host da requisição
+ * permitiria a um atacante gerar e-mails com links para outro domínio.
+ */
 function urlBaseAplicacao(): string
 {
-    $host = $_SERVER['HTTP_HOST'] ?? '';
-    if ($host === 'localhost' || $host === '127.0.0.1' || PHP_SAPI === 'cli') {
-        return 'http://localhost/espaco-em-foco';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if (preg_match('/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/', $host)) {
+        return 'http://' . $host . URL_BASE; // desenvolvimento local (XAMPP: /espaco-em-foco; php -S: raiz)
+    }
+    if (PHP_SAPI === 'cli') {
+        return 'http://localhost';
     }
     return 'https://espacoemfoco.online';
 }

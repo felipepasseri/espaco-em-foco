@@ -1,0 +1,4 @@
+# Módulo interno: nenhum arquivo desta pasta é acessível pela web.
+# A concessão retroativa roda por CLI (conceder-retroativo.php) ou pelo painel ADM.
+Order allow,deny
+Deny from all

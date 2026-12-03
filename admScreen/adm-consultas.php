@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 /**
  * Consultas de leitura do Painel Administrativo.
  *
@@ -10,6 +11,14 @@
 
 require_once __DIR__ . '/../sanitizar-html.php';
 require_once __DIR__ . '/../moderacao/politica.php';
+
+/**
+ * JOIN do autor do artigo. Em produção (MySQL 8) `artigo` usa utf8mb4_general_ci e `user`
+ * usa utf8mb4_0900_ai_ci: comparar as duas colunas diretamente gera o erro 1267
+ * ("Illegal mix of collations"). A collation explícita define a comparação e existe
+ * tanto no MySQL quanto no MariaDB local.
+ */
+const SQL_JOIN_AUTOR_ARTIGO = 'LEFT JOIN user au ON au.email = a.autor_email COLLATE utf8mb4_general_ci';
 
 /* =========================================================================
    REGRAS DE EXIBIÇÃO DA PUBLICAÇÃO DENUNCIADA
@@ -70,7 +79,7 @@ function urlImagemAdm(?string $caminho, string $padrao = 'img/user-profile-defau
     if ($caminho === '') {
         $caminho = $padrao;
     }
-    return '../' . ltrim($caminho, '/');
+    return urlArquivoPublico($caminho, $padrao);
 }
 
 /**
@@ -196,7 +205,7 @@ function buscarDenunciaParaAnalise(PDO $pdo, int $id): ?array
             'situacao' => $situacao,
             'mensagem' => mensagemSituacaoPublicacao($situacao),
             'url' => $situacao === SITUACAO_PUB_DISPONIVEL
-                ? '../userScreen/post.php?id=' . (int) $d['id_post']
+                ? URL_BASE . '/userScreen/post.php?id=' . (int) $d['id_post']
                 : null,
             'titulo' => $temConteudo ? $d['post_titulo'] : null,
             'topico' => $temConteudo ? $d['post_topico'] : null,
@@ -205,7 +214,7 @@ function buscarDenunciaParaAnalise(PDO $pdo, int $id): ?array
             'conteudo_html' => $temConteudo ? sanitizarHtmlPost($d['post_conteudo']) : null,
             'imagens' => array_map('urlImagemAdm', $d['post_imagens']),
         ],
-        'perfil_url' => '../userScreen/profile.php?user=' . rawurlencode($d['nome_usuario_alvo']),
+        'perfil_url' => URL_BASE . '/userScreen/profile.php?user=' . rawurlencode($d['nome_usuario_alvo']),
     ];
 }
 
@@ -328,7 +337,7 @@ function listarArtigosParaPainel(PDO $pdo): array
                " . sqlColunasModeracao() . "
         FROM artigo a
         LEFT JOIN topiccards tc ON tc.id = a.id_topic
-        LEFT JOIN user au ON au.email = a.autor_email
+        " . SQL_JOIN_AUTOR_ARTIGO . "
         LEFT JOIN (
             SELECT id_artigo, COUNT(*) AS total_perguntas, SUM(xp_recompensa) AS xp_total
             FROM quiz_pergunta GROUP BY id_artigo
@@ -354,7 +363,7 @@ function buscarArtigoComQuiz(PDO $pdo, int $id): ?array
                " . sqlColunasModeracao() . "
         FROM artigo a
         LEFT JOIN topiccards tc ON tc.id = a.id_topic
-        LEFT JOIN user au ON au.email = a.autor_email
+        " . SQL_JOIN_AUTOR_ARTIGO . "
         " . sqlJoinsModeracao('artigo', 'a.id') . "
         WHERE a.id = ?
     ");

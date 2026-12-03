@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 // Busca todos os dados básicos do usuário de uma só vez
 
 function getUserData($pdo, $email)
@@ -9,7 +10,7 @@ function getUserData($pdo, $email)
 
     // Já garante a foto padrão caso venha vazia
     if ($user && empty($user['fotoPerfil'])) {
-        $user['fotoPerfil'] = '/img/user-profile-default.jpg';
+        $user['fotoPerfil'] = 'img/user-profile-default.jpg'; // mesmo formato salvo no banco (sem barra inicial)
     }
 
     return $user;

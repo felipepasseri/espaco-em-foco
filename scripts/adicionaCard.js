@@ -5,7 +5,7 @@ document.addEventListener("click", async (e) => {
         if (!confirm("Deseja realmente excluir este card?")) {
             return;
         }
-        const response = await fetch("excluiCard.php", {
+        const response = await fetch(URL_BASE + "/admScreen/excluiCard.php", {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded"

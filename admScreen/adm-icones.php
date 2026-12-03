@@ -39,6 +39,7 @@ const ADM_ICONES = [
     'ia'         => 'M9 3v2 M15 3v2 M9 19v2 M15 19v2 M3 9h2 M3 15h2 M19 9h2 M19 15h2 M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M9 9h6v6H9z',
     'recarregar' => 'M21 12a9 9 0 1 1-2.6-6.4 M21 3v6h-6',
     'grafico'    => 'M3 3v18h18 M7 15l4-4 3 3 6-6',
+    'trofeu'     => 'M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0z M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4',
 ];
 
 /** Sprite com todos os ícones; deve ser impresso uma vez, logo após <body>. */

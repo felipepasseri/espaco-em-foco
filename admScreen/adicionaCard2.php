@@ -1,19 +1,20 @@
 <?php
+require_once __DIR__ . '/../caminhos.php';
 session_start();
 if (!isset($_SESSION['user'])) {
-    header("Location: ../index.php");
+    header("Location: " . URL_BASE . "/index.php");
     exit;
 }
 
 require_once __DIR__ . '/../login/verify-user.php';
 $userroles = verificarUsuario($_SESSION['user']);
 if ($userroles['codTypeRoles'] == 0) {
-    header("Location: ../userScreen/home-user.php");
+    header("Location: " . URL_BASE . "/userScreen/home-user.php");
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: adicionaCard.php');
+    header('Location: ' . URL_BASE . '/admScreen/adicionaCard.php');
     exit;
 }
 require_once '../config.php';
@@ -50,6 +51,8 @@ try {
     $_SESSION['erro'] = $e->getMessage();
 }
 
-$destino = !empty($_POST['redirect']) ? $_POST['redirect'] : 'home-adm.php';
+// Só redireciona para páginas do próprio painel (evita open redirect com um valor arbitrário)
+$destinosPermitidos = ['home-adm.php' => URL_BASE . '/admScreen/home-adm.php', 'adicionaCard.php' => URL_BASE . '/admScreen/adicionaCard.php'];
+$destino = $destinosPermitidos[$_POST['redirect'] ?? ''] ?? URL_BASE . '/admScreen/home-adm.php';
 header("Location: " . $destino);
 exit;

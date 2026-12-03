@@ -93,9 +93,33 @@ table {
 }
 
 body {
-    background: url('../img/ceu-estrelado.jpg');
+    /* Cor de reserva enquanto a imagem carrega (ou se ela falhar) */
+    background-color: var(--background-primary-color);
     color: var(--text-primary-color);
     padding-top: 90px;
+}
+
+/*
+ * Fundo espacial global (img/fundo-espacial.*, obra original gerada por img/fundo/gerar-fundo.py).
+ * Camada fixa atrás de todo o conteúdo: substitui background-attachment: fixed, que no mobile
+ * causa saltos e repinturas. O gradiente escuro por cima garante a leitura dos textos.
+ */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--background-primary-color);
+    background-image:
+        linear-gradient(180deg, rgba(4, 0, 31, 0.30) 0%, rgba(4, 0, 31, 0.15) 40%, rgba(4, 0, 31, 0.55) 100%),
+        url('../img/fundo-espacial.jpg');
+    background-image:
+        linear-gradient(180deg, rgba(4, 0, 31, 0.30) 0%, rgba(4, 0, 31, 0.15) 40%, rgba(4, 0, 31, 0.55) 100%),
+        image-set(url('../img/fundo-espacial.webp') type('image/webp'), url('../img/fundo-espacial.jpg') type('image/jpeg'));
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 section {

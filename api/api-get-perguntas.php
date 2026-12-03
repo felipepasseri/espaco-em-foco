@@ -128,14 +128,23 @@ try {
         }
     }
 
-    // Inicializa a sessão de respostas para este artigo
+    // Inicializa a sessão de respostas para este artigo.
+    // "servidas" (id => tipo) é a lista fechada de perguntas desta tentativa: a validação só aceita
+    // respostas a elas (nada de perguntas de outro artigo ou já acertadas), com o tipo vindo do banco.
+    $servidas = [];
+    foreach ($perguntas as $p) {
+        $servidas[(int) $p['id']] = $p['tipo'];
+    }
     $_SESSION['quiz_atual'] = [
         'id_artigo' => $id_artigo,
-        'respostas' => [] 
+        'servidas' => $servidas,
+        'respostas' => []
     ];
 
     echo json_encode(['success' => true, 'perguntas' => $perguntas, 'total_artigo' => $totalPerguntasArtigo]);
 
 } catch (PDOException $e) {
-    echo json_encode(['success' => false, 'error' => 'Erro interno ao carregar perguntas.' . $e->getMessage()]);
+    error_log('[api-get-perguntas] ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Erro interno ao carregar perguntas.']);
 }

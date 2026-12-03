@@ -54,7 +54,7 @@
             const action = this.dataset.action;
             this.disabled = true;
 
-            fetch('../api/api-post-interaction.php', {
+            fetch(URL_BASE + '/api/api-post-interaction.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, post_id: postId })
@@ -99,7 +99,7 @@
             commentsContainer.innerHTML = '<div class="loading-indicator">Carregando comentários...</div>';
         }
 
-        fetch(`../api/api-comments.php?post_id=${postId}&offset=${offset}&limit=${commentsLimit}`)
+        fetch(`${URL_BASE}/api/api-comments.php?post_id=${postId}&offset=${offset}&limit=${commentsLimit}`)
             .then(res => res.json())
             .then(data => {
                 if (!append) commentsContainer.innerHTML = '';
@@ -127,7 +127,7 @@
         div.className = 'comment-item';
         div.dataset.commentId = comment.id;
 
-        const foto = comment.fotoPerfil ? `../${comment.fotoPerfil}` : '../img/user-profile-default.jpg';
+        const foto = comment.fotoPerfil ? `${URL_BASE}/${comment.fotoPerfil}` : URL_BASE + '/img/user-profile-default.jpg';
 
         div.innerHTML = `
             <div class="comment-header">
@@ -177,7 +177,7 @@
         this.disabled = true;
         this.innerText = '...';
 
-        fetch('../api/api-comments.php', {
+        fetch(URL_BASE + '/api/api-comments.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ post_id: postId, comentario: text })
@@ -185,6 +185,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
                     textarea.value = '';
                     // Recarrega os comentários
                     commentsOffset = 0;
@@ -209,7 +210,7 @@
     // ==========================================
     window.toggleCommentLike = function (commentId, btn) {
         btn.disabled = true;
-        fetch('../api/api-post-interaction.php', {
+        fetch(URL_BASE + '/api/api-post-interaction.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'like_comment', comment_id: commentId })
@@ -249,7 +250,7 @@
 
         btn.disabled = true;
 
-        fetch('../api/api-comments.php', {
+        fetch(URL_BASE + '/api/api-comments.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ post_id: postId, comentario: text, parent_id: parentId })
@@ -257,6 +258,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
                     input.value = '';
                     loadReplies(parentId, null);
                 }
@@ -275,7 +277,7 @@
         // Mantém o form se existir
         const existingForm = container.querySelector('.reply-form');
 
-        fetch(`../api/api-comments.php?post_id=${postId}&parent_id=${parentId}&limit=10&offset=0`)
+        fetch(`${URL_BASE}/api/api-comments.php?post_id=${postId}&parent_id=${parentId}&limit=10&offset=0`)
             .then(res => res.json())
             .then(data => {
                 // Limpa tudo exceto o form
@@ -319,7 +321,7 @@
         const trigger = e.target.closest('.hover-trigger');
         if (trigger) {
             clearTimeout(hoverTimeout);
-            document.getElementById('hc-avatar').src = trigger.dataset.avatar || '../img/user-profile-default.jpg';
+            document.getElementById('hc-avatar').src = trigger.dataset.avatar || URL_BASE + '/img/user-profile-default.jpg';
             document.getElementById('hc-username').innerText = trigger.dataset.user || '';
             if (window.SeloAdmin) SeloAdmin.atualizarHoverCard(trigger);
             document.getElementById('hc-fullname').innerText = trigger.dataset.name || '';
@@ -355,7 +357,7 @@
         if (trigger) {
             const username = trigger.dataset.username;
             if (username && trigger.dataset.isme !== 'true') {
-                window.location.href = `/userScreen/profile.php?user=${encodeURIComponent(username)}`;
+                window.location.href = `${URL_BASE}/userScreen/profile.php?user=${encodeURIComponent(username)}`;
             }
         }
     });
