@@ -1,0 +1,4 @@
+# Partes internas das páginas legais: nenhum arquivo desta pasta é acessível pela web.
+# Os endereços públicos são termos.php e privacidade.php, na raiz do site.
+Order allow,deny
+Deny from all

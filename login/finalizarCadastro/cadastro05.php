@@ -9,15 +9,40 @@ $pdo = getDB();
 
 // Verifica se o usuário está logado (assumindo que $_SESSION['user'] guarda o email do usuário)
 if (!isset($_SESSION['user'])) {
-    header("Location: " . URL_BASE . "/login/login.php");
-    exit();
+    // Cadastro com Google/Microsoft ainda sem conta: cria agora, com o aceite dos Termos
+    require_once __DIR__ . '/../../oauth/sessao.php';
+    require_once __DIR__ . '/../../oauth/servico.php';
+    $pendente = oauthPendente();
+    if ($pendente === null || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header("Location: " . URL_BASE . "/login/login.php");
+        exit();
+    }
+    if (($_POST['aceitoTermos'] ?? '') !== '1') {
+        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro04.php?erro=termos");
+        exit();
+    }
+    try {
+        $emailCriado = (new ServicoOAuth($pdo))->criarConta($pendente);
+    } catch (ErroOAuth $e) {
+        oauthLimparPendente();
+        header("Location: " . URL_BASE . "/login/login.php?erro_social=" . rawurlencode($e->codigo));
+        exit();
+    } catch (Throwable $e) {
+        error_log('Cadastro social: ' . $e->getMessage());
+        oauthLimparPendente();
+        header("Location: " . URL_BASE . "/login/login.php?erro_social=interno");
+        exit();
+    }
+    oauthLimparPendente();
+    session_regenerate_id(true);
+    $_SESSION['user'] = $emailCriado;
 }
 
 $emailSessao = $_SESSION['user'];
 
 // 1. RECEBER OS DADOS
 $nickname = isset($_POST['nickname']) ? trim($_POST['nickname']) : '';
-$caminhoFotoDB = 'img/user-profile-default.jpg'; // Caminho padrão caso o usuário não envie foto
+$caminhoFotoDB = null; // Sem foto enviada: mantém a atual (ou a padrão, se não houver) no UPDATE abaixo
 
 // ==========================================
 // 2. PROCESSAR A FOTO DE PERFIL
@@ -63,7 +88,7 @@ if (!empty($nickname)) {
 
     if ($stmt->rowCount() > 0) {
         // Se já existe, redireciona de volta para a tela de cadastro com o erro
-        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro03.php?erro=nickname_exists");
+        header("Location: " . URL_BASE . "/login/finalizarCadastro/cadastro04.php?erro=nickname_exists");
         exit();
     }
 } else {
@@ -100,7 +125,7 @@ if (!empty($nickname)) {
 // 4. SALVAR TUDO NO BANCO DE DADOS
 // ==========================================
 // (Assumindo que a coluna da foto se chama 'fotoPerfil'. Ajuste se for diferente)
-$stmtUpdate = $pdo->prepare("UPDATE user SET nomeDeUsuario = :nickname, fotoPerfil = :foto WHERE email = :email");
+$stmtUpdate = $pdo->prepare("UPDATE user SET nomeDeUsuario = :nickname, fotoPerfil = COALESCE(:foto, fotoPerfil, 'img/user-profile-default.jpg') WHERE email = :email");
 $stmtUpdate->bindValue(':nickname', $nickname);
 $stmtUpdate->bindValue(':foto', $caminhoFotoDB);
 $stmtUpdate->bindValue(':email', $emailSessao);

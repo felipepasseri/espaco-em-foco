@@ -20,3 +20,16 @@ profilePicInput.addEventListener('change', function() {
         previewContainer.style.borderStyle = 'dashed';
     }
 });
+// Termos e condições (só aparecem no cadastro com Google/Microsoft ainda sem conta)
+const linkTermos = document.getElementById('terms-screen-link');
+const telaTermos = document.getElementById('terms-screen');
+const fecharTermos = document.querySelector('.terms-screen-button');
+if (linkTermos && telaTermos && fecharTermos) {
+    linkTermos.addEventListener('click', (e) => {
+        e.preventDefault();
+        telaTermos.style.display = 'block';
+    });
+    fecharTermos.addEventListener('click', () => {
+        telaTermos.style.display = 'none';
+    });
+}

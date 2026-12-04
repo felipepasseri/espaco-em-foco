@@ -1,0 +1,4 @@
+# Módulo interno do login social: nenhum arquivo desta pasta é acessível pela web.
+# Os pontos de entrada são login/oauth-iniciar.php e login/oauth-retorno.php.
+Order allow,deny
+Deny from all
