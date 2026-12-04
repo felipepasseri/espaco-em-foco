@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../caminhos.php';
+require_once __DIR__ . '/../oauth/sessao.php';
 session_start();
 if (isset($_SESSION['user'])) {
   require_once 'verify-user.php';
@@ -25,6 +26,10 @@ if (isset($_SESSION['user'])) {
   <title>Login</title>
   <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
   <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
+  <?php if (oauthConfigProvedor('google') !== null): ?>
+  <!-- Login com Google em janela (Google Identity Services): carregado só quando o Google está configurado -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <?php endif; ?>
   <script src="<?= URL_BASE ?>/login/login.js" defer></script>
   <script src="<?= URL_BASE ?>/scripts/reenviar-email.js" defer></script>
 </head>
@@ -37,66 +42,7 @@ if (isset($_SESSION['user'])) {
     <?php include __DIR__ . "/../navBar.php"; ?>
   </header>
 
-  <div id="terms-screen">
-    <h1>Termos de Serviço</h1>
-
-    <p><strong>Última atualização:</strong> 28/04/2026</p>
-
-    <p>Bem-vindo ao Espaço em Foco. Ao acessar ou usar nossos serviços, você concorda com estes Termos de Serviço. Leia atentamente.</p>
-
-    <h2>1. Aceitação dos Termos</h2>
-    <p>Ao acessar ou utilizar o site <strong>espacoemfoco.online</strong>, você declara que leu, compreendeu e concorda com estes Termos. Caso não concorde, não utilize nossos serviços.</p>
-
-    <h2>2. Uso do Site</h2>
-    <p>Você concorda em utilizar o site apenas para fins legais e de acordo com estes Termos. É proibido:</p>
-    <ul>
-      <li> - Violar leis ou regulamentos aplicáveis;</li>
-      <li> - Infringir direitos de terceiros;</li>
-      <li> - Tentar acessar áreas restritas sem autorização;</li>
-      <li> - Introduzir vírus ou códigos maliciosos.</li>
-    </ul>
-
-    <h2>3. Cadastro de Usuário</h2>
-    <p>Para acessar determinadas funcionalidades, pode ser necessário criar uma conta. Você concorda em:</p>
-    <ul>
-      <li> - Fornecer informações verdadeiras e atualizadas;</li>
-      <li> - Manter a confidencialidade de suas credenciais;</li>
-      <li> - Notificar-nos imediatamente sobre uso não autorizado da sua conta.</li>
-    </ul>
-
-    <h2>4. Propriedade Intelectual</h2>
-    <p>Todo o conteúdo do site (textos, imagens, logos, etc.) é de propriedade de <strong>Espaço em Foco</strong> ou de seus licenciadores e é protegido por leis de propriedade intelectual. É proibido copiar, reproduzir ou distribuir sem autorização.</p>
-
-    <h2>5. Conteúdo do Usuário</h2>
-    <p>Ao enviar conteúdo para o site (comentários, uploads, etc.), você concede a <strong>Espaço em Foco</strong> uma licença não exclusiva para usar, reproduzir e exibir esse conteúdo. Você é responsável pelo conteúdo que publica.</p>
-
-    <h2>6. Limitação de Responsabilidade</h2>
-    <p>O site é fornecido "como está", sem garantias de qualquer tipo. Não nos responsabilizamos por:</p>
-    <ul>
-      <li> - Erros ou interrupções no serviço;</li>
-      <li> - Perdas ou danos decorrentes do uso do site;</li>
-      <li> - Conteúdos de terceiros.</li>
-    </ul>
-
-    <h2>7. Links para Terceiros</h2>
-    <p>Nosso site pode conter links para sites externos. Não somos responsáveis pelo conteúdo ou práticas desses sites.</p>
-
-    <h2>8. Encerramento</h2>
-    <p>Podemos suspender ou encerrar seu acesso ao site a qualquer momento, sem aviso prévio, caso você viole estes Termos.</p>
-
-    <h2>9. Alterações nos Termos</h2>
-    <p>Reservamo-nos o direito de modificar estes Termos a qualquer momento. As alterações entram em vigor após publicação no site.</p>
-
-    <h2>10. Contato</h2>
-    <p>Se tiver dúvidas sobre estes Termos, entre em contato:</p>
-    <ul>
-      <li> - <strong>Email:</strong> espacoemfoco509@gmail.com</li>
-    </ul>
-
-    <p><strong>Ao utilizar este site, você concorda com estes Termos de Serviço.</strong></p>
-
-    <button class="button terms-screen-button">Fechar</button>
-  </div>
+  <?php include __DIR__ . "/termos.php"; ?>
 
   <main class="login-main">
     <section id="sign-up" class="sign-up-section">
@@ -190,14 +136,14 @@ if (isset($_SESSION['user'])) {
                 <hr />
               </div>
               <div class="social-buttons">
-                <button type="button" class="button social-btn google-btn">
+                <button type="button" class="button social-btn google-btn" data-oauth="google">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
                     alt="Google"
                     class="icon" />
                   Google
                 </button>
-                <button type="button" class="button social-btn microsoft-btn">
+                <button type="button" class="button social-btn microsoft-btn" data-oauth="microsoft">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
                     alt="Microsoft"
@@ -218,6 +164,14 @@ if (isset($_SESSION['user'])) {
           <?php
           if (isset($_GET['erro'])) {
             echo "<p style='color:red;'>Email ou senha incorretos!</p>";
+          ?>
+            <script>
+              document.querySelector('.sign-up-section').classList.add('is-login');
+            </script>
+          <?php
+          } elseif (isset($_GET['erro_social']) && ($msgSocial = oauthMensagemErro((string) $_GET['erro_social'])) !== null) {
+            // Mensagem da lista fechada de oauthMensagemErro(): nada vindo da URL é impresso
+            echo "<p class='erro-social' style='color:#ff6b8a; margin-bottom: 10px;'>" . htmlspecialchars($msgSocial, ENT_QUOTES, 'UTF-8') . "</p>";
           ?>
             <script>
               document.querySelector('.sign-up-section').classList.add('is-login');
@@ -270,14 +224,14 @@ if (isset($_SESSION['user'])) {
                 <hr />
               </div>
               <div class="social-buttons">
-                <button type="button" class="button social-btn google-btn">
+                <button type="button" class="button social-btn google-btn" data-oauth="google">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
                     alt="Google"
                     class="icon" />
                   Google
                 </button>
-                <button type="button" class="button social-btn microsoft-btn">
+                <button type="button" class="button social-btn microsoft-btn" data-oauth="microsoft">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
                     alt="Microsoft"

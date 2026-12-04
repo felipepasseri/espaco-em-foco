@@ -10,6 +10,8 @@ prompt.md
 
 # Pré-moderação por IA
 ia_config.php
+# Login social (client secrets do Google e da Microsoft)
+oauth_config.php
 vendor/
 moderacao/avaliacao/resultados/
 

@@ -23,11 +23,28 @@
     Deny from all
 </Files>
 
+<Files "oauth_config.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
 # Scripts de banco, documentação interna e logs nunca são servidos (ex.: DATABASE.sql, migracao-*.sql, contexto.md)
 <FilesMatch "\.(sql|md|log)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
+
+# Backups, compactados, logs do PHP e arquivos de depuração nunca são servidos
+<FilesMatch "(\.(zip|rar|7z|tar|gz|bak|old|orig|swp)|^error_log|^debug-.*\.txt)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Conexão antiga (mysqli), sem uso: não deve ser executada pela web
+<Files "BDconn.php">
+    Order allow,deny
+    Deny from all
+</Files>
 
 <FilesMatch "^composer\.(json|lock)$">
     Order allow,deny

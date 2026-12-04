@@ -41,5 +41,9 @@
 
     <div class="copyright">
         <p>©2026 Espaço em Foco. Todos os direitos reservados.</p>
+        <nav class="footer-legal" aria-label="Documentos legais">
+            <a href="<?= URL_BASE ?>/termos.php">Termos de Serviço</a>
+            <a href="<?= URL_BASE ?>/privacidade.php">Política de Privacidade</a>
+        </nav>
     </div>
 </footer>
