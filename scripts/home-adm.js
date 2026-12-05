@@ -932,7 +932,13 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         visCorpo.appendChild(el("span", "detail-label", "Conteúdo do artigo"));
-        visCorpo.appendChild(el("div", "adm-full-content-box adm-texto-quebravel adm-pre-line", artigo.conteudo));
+        if (artigo.conteudo_html !== null && artigo.conteudo_html !== undefined) {
+            const corpoArtigo = el("div", "adm-full-content-box adm-texto-quebravel adm-artigo-corpo");
+            corpoArtigo.innerHTML = artigo.conteudo_html; // reconstruído e sanitizado no servidor (artigos/html.php)
+            visCorpo.appendChild(corpoArtigo);
+        } else {
+            visCorpo.appendChild(el("div", "adm-full-content-box adm-texto-quebravel adm-pre-line", artigo.conteudo));
+        }
 
         const total = artigo.perguntas.length;
         const xpTotal = artigo.perguntas.reduce((s, p) => s + (p.xp || 0), 0);

@@ -1,45 +1,43 @@
 <?php
 /**
- * Calcula o XP TOTAL acumulado necessário para alcançar um determinado nível.
- * O XP nunca é zerado — o threshold cresce exponencialmente.
+ * Progressão de nível (desde 04/12/2026): curva QUADRÁTICA.
  *
- * Nível 1 → 0 XP (começa aqui)
- * Nível 2 → 500 XP
- * Nível 3 → 500 + 600 = 1100 XP
- * Nível 4 → 500 + 600 + 720 = 1820 XP
- * ...e assim por diante (cada nível requer 1.2x mais que o anterior)
+ * XP total acumulado para chegar ao nível N = NIVEL_XP_BASE × (N − 1)².
+ * O XP nunca é zerado. Com NIVEL_XP_BASE = 1500:
+ *
+ *   Nível 1 → 0      Nível 2 → 1.500    Nível 3 → 6.000    Nível 5 → 24.000
+ *   Nível 10 → 121.500    Nível 15 → 294.000    Nível 20 → 541.500
+ *
+ * Um artigo dá em média ~1.300 XP (3 perguntas: fácil 200, médio 500, difícil 720),
+ * então o nível 2 pede ~2 artigos, o 5 ~19 e o 10 ~95. A curva anterior (500 × 1,2ⁿ,
+ * exponencial) dava o nível 3 com um único artigo.
+ * Se mudar a fórmula, recalcule `userlevel` de todos (ver migracao-progressao-xp-2026-12-04.sql).
  */
+const NIVEL_XP_BASE = 1500;
+
+/** XP TOTAL acumulado necessário para alcançar o nível informado. */
 function xpNecessario($nivel)
 {
-    $xpBase = 500;
-    $fator = 1.2;
-    $totalXp = 0;
-
-    for ($i = 1; $i < $nivel; $i++) {
-        $totalXp += round($xpBase * pow($fator, $i - 1));
-    }
-
-    return $totalXp;
+    $n = max(1, (int) $nivel);
+    return NIVEL_XP_BASE * ($n - 1) * ($n - 1);
 }
 
-/**
- * Retorna o XP necessário APENAS para o próximo nível (delta).
- * Usado para calcular a porcentagem da barra de progresso.
- */
+/** XP necessário APENAS para passar do nível informado ao seguinte (delta da barra de progresso). */
 function xpParaProximoNivel($nivel)
 {
-    $xpBase = 500;
-    $fator = 1.2;
-    return round($xpBase * pow($fator, $nivel - 1));
+    return xpNecessario((int) $nivel + 1) - xpNecessario($nivel);
 }
 
-/**
- * Calcula o nível do usuário baseado no XP total acumulado.
- */
+/** Nível do usuário a partir do XP total acumulado. */
 function calcularNivelPorXP($xpTotal)
 {
-    $nivel = 1;
-    while ($xpTotal >= xpNecessario($nivel + 1)) {
+    $xpTotal = max(0, (int) $xpTotal);
+    $nivel = (int) floor(sqrt($xpTotal / NIVEL_XP_BASE)) + 1;
+    // Corrige possíveis arredondamentos da raiz nas fronteiras exatas.
+    while ($nivel > 1 && xpNecessario($nivel) > $xpTotal) {
+        $nivel--;
+    }
+    while (xpNecessario($nivel + 1) <= $xpTotal) {
         $nivel++;
     }
     return $nivel;

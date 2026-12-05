@@ -2063,3 +2063,19 @@
 #tab-conquistas [hidden] { display: none !important; }
 .cq-adm-modal .adm-meta-suave { font-size: 12px; font-style: normal; }
 .cq-adm-check { font-size: 14px; }
+
+/* Corpo do artigo no modal de revisão (HTML reconstruído no servidor, com mídias) */
+.adm-artigo-corpo { line-height: 1.65; }
+.adm-artigo-corpo > * + * { margin-top: 12px; }
+.adm-artigo-corpo h2 { font-size: 1.2rem; }
+.adm-artigo-corpo h3 { font-size: 1.05rem; }
+.adm-artigo-corpo ul, .adm-artigo-corpo ol { padding-left: 22px; }
+.adm-artigo-corpo ul { list-style: disc; }
+.adm-artigo-corpo ol { list-style: decimal; }
+.adm-artigo-corpo blockquote { border-left: 3px solid #7b5cff; padding-left: 12px; opacity: 0.9; }
+.adm-artigo-corpo a { color: #8fd8ff; text-decoration: underline; }
+.adm-artigo-corpo .artigo-midia { margin: 16px 0; }
+.adm-artigo-corpo .artigo-midia img,
+.adm-artigo-corpo .artigo-midia video { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; border-radius: 10px; background: #05031a; }
+.adm-artigo-corpo .artigo-midia figcaption { font-size: 0.85rem; opacity: 0.75; margin-top: 6px; }
+.adm-chip-video { border-color: rgba(255, 196, 0, 0.5); }

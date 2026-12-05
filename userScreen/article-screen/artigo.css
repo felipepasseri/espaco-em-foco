@@ -76,6 +76,66 @@
     font-weight: 700;
 }
 
+.article-content h2 { font-size: 1.5rem; }
+.article-content h3 { font-size: 1.25rem; margin-top: 32px; }
+.article-content h2:first-child, .article-content h3:first-child { margin-top: 0; }
+
+.article-content em { font-style: italic; }
+.article-content u { text-decoration: underline; text-underline-offset: 3px; }
+.article-content s { opacity: 0.75; }
+
+.article-content ul,
+.article-content ol {
+    margin: 0 0 20px 0;
+    padding-left: 28px;
+}
+.article-content ul { list-style: disc; }
+.article-content ol { list-style: decimal; }
+.article-content li { margin-bottom: 8px; }
+.article-content li::marker { color: #00e5ff; }
+
+.article-content blockquote {
+    margin: 0 0 24px 0;
+    padding: 14px 20px;
+    border-left: 4px solid #7b5cff;
+    background: rgba(123, 92, 255, 0.08);
+    border-radius: 0 12px 12px 0;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.article-content a {
+    color: #8fd8ff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.article-content a:hover,
+.article-content a:focus-visible { color: #00e5ff; }
+
+/* Imagens e vídeos inseridos no meio do texto */
+.article-content .artigo-midia {
+    margin: 32px 0;
+    text-align: center;
+}
+.article-content .artigo-midia img,
+.article-content .artigo-midia video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+    margin: 0 auto;
+    border-radius: 14px;
+    background: rgba(5, 3, 26, 0.6);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.article-content .artigo-midia figcaption {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.6);
+}
+
 /* ====================================
    SEÇÃO DO QUIZ (Glassmorphism)
 ==================================== */

@@ -9,6 +9,7 @@ if (!isset($_SESSION['user'])) {
 require_once __DIR__ . '/../../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../../artigos/midias.php';
 $pdo = getDB();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
@@ -22,13 +23,16 @@ if ($id_artigo === 0) {
 
 try {
     // 1. Busca o Artigo
-    $stmt = $pdo->prepare("SELECT titulo, conteudo, COALESCE((SELECT SUM(xp_recompensa) FROM quiz_pergunta WHERE id_artigo = a.id), 0) AS xp_recompensa FROM artigo a WHERE id = :id AND avaliacao_adm = 'Aprovado'");
+    $stmt = $pdo->prepare("SELECT titulo, conteudo, formato, COALESCE((SELECT SUM(xp_recompensa) FROM quiz_pergunta WHERE id_artigo = a.id), 0) AS xp_recompensa FROM artigo a WHERE id = :id AND avaliacao_adm = 'Aprovado'");
     $stmt->execute(['id' => $id_artigo]);
     $artigo = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$artigo) {
         die("Artigo não encontrado.");
     }
+
+    // Corpo reconstruído a partir da allow-list (artigos/html.php), com as mídias do próprio artigo
+    $corpoArtigo = artigoHtmlExibicao((string) $artigo['conteudo'], (string) $artigo['formato'], artigoCarregarMidias($pdo, $id_artigo));
 
     // Não buscamos mais as perguntas aqui. O botão redirecionará para perguntas.php.
 
@@ -37,7 +41,7 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="pt-br">
 
 <head>
     <?= tagUrlBase() ?>
@@ -66,7 +70,8 @@ try {
             </header>
 
             <div class="article-content">
-                <?= $artigo['conteudo'] ?> </div>
+                <?= $corpoArtigo ?>
+            </div>
 
             <div class="quiz-section glass-card" style="margin-top: 40px;">
                 <h2>Teste seus conhecimentos</h2>

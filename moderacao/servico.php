@@ -173,7 +173,7 @@ final class ServicoModeracao
                 'decisao_modelo' => $r['decision'], 'decisao_aplicada' => $regra['decisao'],
                 'confianca' => $r['confidence'], 'severidade' => $r['severity'],
                 'categorias' => $r['categories'], 'violacoes' => $r['violations'],
-                'resumo' => $r['summary'], 'motivo_ajuste' => $regra['motivo_ajuste'],
+                'resumo' => self::resumoComVideos($r['summary'], $pacote), 'motivo_ajuste' => $regra['motivo_ajuste'],
             ]);
             $this->repo->aplicarResultadoIA($tipo, $id, $status, $idAnalise, $pacote->hash);
             return $status;
@@ -184,6 +184,16 @@ final class ServicoModeracao
         } catch (Throwable $e) {
             return $this->falha($tipo, $id, $pacote, 'erro_interno', $e->getMessage(), true, false);
         }
+    }
+
+    /** Vídeos não são analisados por nenhum provedor: o resumo avisa o administrador. */
+    private static function resumoComVideos(?string $resumo, PacoteModeracao $pacote): ?string
+    {
+        if (!$pacote->videosNaoAnalisados) {
+            return $resumo;
+        }
+        $aviso = 'Vídeos não são analisados pela IA (' . count($pacote->videosNaoAnalisados) . '): assista antes de aprovar.';
+        return mb_substr(trim(($resumo ?? '') . ' ' . $aviso), 0, 1000);
     }
 
     private function falha(string $tipo, int $id, ?PacoteModeracao $pacote, string $codigo, string $detalhe, bool $retentavel, bool $chamouApi): string
