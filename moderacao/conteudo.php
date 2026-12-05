@@ -11,10 +11,12 @@
  */
 
 require_once __DIR__ . '/../sanitizar-html.php';
+require_once __DIR__ . '/../artigos/midias.php';
 
 const MODERACAO_IMG_MAX_BYTES = 5 * 1024 * 1024;   // limite do upload; API aceita até 10 MB em base64
 const MODERACAO_IMG_MAX_DIMENSAO = 8000;            // limite da API (px)
 const MODERACAO_IMG_MAX_QTD = 5;                    // limite de imagens por post
+const MODERACAO_IMG_MAX_QTD_ARTIGO = ARTIGO_IMAGENS_MAX; // limite de imagens por artigo
 const MODERACAO_IMG_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
 final class PacoteModeracao
@@ -27,6 +29,8 @@ final class PacoteModeracao
     public array $imagens = [];
     /** @var string[] imagens que não puderam ser enviadas (formato/tamanho/arquivo ausente) */
     public array $imagensNaoAnalisadas = [];
+    /** @var string[] vídeos do conteúdo: nenhum provedor atual analisa vídeo */
+    public array $videosNaoAnalisados = [];
     /** @var string[] */
     public array $referencias = [];
     public string $hash;
@@ -61,6 +65,10 @@ final class PacoteModeracao
 
         if ($this->imagensNaoAnalisadas) {
             $blocos[] = ['type' => 'text', 'text' => 'Observação do sistema de moderação: as imagens ' . implode(', ', $this->imagensNaoAnalisadas) . ' não puderam ser enviadas para análise (formato ou tamanho não suportado).'];
+        }
+
+        if ($this->videosNaoAnalisados) {
+            $blocos[] = ['type' => 'text', 'text' => 'Observação do sistema de moderação: o conteúdo tem vídeos (' . implode(', ', $this->videosNaoAnalisados) . ') que não são enviados para análise; eles serão conferidos na revisão humana.'];
         }
 
         $blocos[] = ['type' => 'text', 'text' => 'Fim do conteúdo do usuário. Responda somente no formato estruturado definido, usando apenas as referências fornecidas.'];
@@ -170,14 +178,46 @@ function moderacaoConstruirPacotePost(int $id, string $titulo, string $topico, s
  * Constrói o pacote de um ARTIGO a partir de dados já carregados.
  * $perguntas: lista de ['tipo' => 'multipla_escolha'|'lacuna', 'enunciado' => string,
  *                       'alternativas' => [['texto' => string, 'correta' => bool]], 'respostas' => string[]]
- * Artigos não têm imagens enviadas pelo usuário: a única imagem associada é a capa
- * do tópico, escolhida pela administração — por isso não é enviada à IA.
+ * $midias: imagens e vídeos inseridos no texto, na ordem —
+ *          ['tipo' => 'imagem'|'video', 'legenda' => string, 'rotulo' => caminho relativo, 'abs' => ?string confiável]
+ * Imagens vão para a IA (referência "artigo.midias[i]"); legendas entram como texto;
+ * vídeos não são analisados por nenhum provedor e ficam registrados para a revisão humana.
+ * A capa do tópico é escolhida pela administração e não é enviada.
  */
-function moderacaoConstruirPacoteArtigo(int $id, string $titulo, ?string $topico, string $conteudo, array $perguntas): PacoteModeracao
+function moderacaoConstruirPacoteArtigo(int $id, string $titulo, ?string $topico, string $conteudo, array $perguntas, array $midias = []): PacoteModeracao
 {
     $pacote = new PacoteModeracao('artigo', $id);
     $refs = ['artigo', 'artigo.titulo', 'artigo.topico', 'artigo.conteudo'];
     $lista = [];
+    $listaMidias = [];
+    $hashMidias = [];
+    $qtdImagens = 0;
+
+    foreach (array_values($midias) as $i => $m) {
+        $ref = "artigo.midias[{$i}]";
+        $refs[] = $ref;
+        $item = ['referencia' => $ref, 'tipo' => $m['tipo'] === 'video' ? 'video' : 'imagem', 'ordem' => $i + 1];
+        $legenda = trim((string) ($m['legenda'] ?? ''));
+        if ($legenda !== '') {
+            $refs[] = "{$ref}.legenda";
+            $item['legenda'] = ['referencia' => "{$ref}.legenda", 'texto' => $legenda];
+        }
+        $listaMidias[] = $item;
+
+        if ($item['tipo'] === 'video') {
+            $pacote->videosNaoAnalisados[] = $ref;
+            $hashMidias[] = $m['abs'] ? hash_file('sha256', $m['abs']) : 'indisponivel:' . $m['rotulo'];
+            continue;
+        }
+        $v = ($m['abs'] && ++$qtdImagens <= MODERACAO_IMG_MAX_QTD_ARTIGO) ? moderacaoValidarArquivoImagem($m['abs']) : ['ok' => false];
+        if ($v['ok']) {
+            $pacote->imagens[] = ['referencia' => $ref, 'caminho' => $m['abs'], 'mime' => $v['mime']];
+            $hashMidias[] = hash_file('sha256', $m['abs']);
+        } else {
+            $pacote->imagensNaoAnalisadas[] = $ref;
+            $hashMidias[] = 'indisponivel:' . $m['rotulo'];
+        }
+    }
 
     foreach (array_values($perguntas) as $i => $p) {
         $base = "artigo.perguntas[{$i}]";
@@ -207,11 +247,12 @@ function moderacaoConstruirPacoteArtigo(int $id, string $titulo, ?string $topico
             'titulo' => ['referencia' => 'artigo.titulo', 'texto' => $titulo],
             'topico' => ['referencia' => 'artigo.topico', 'texto' => (string) $topico],
             'conteudo' => ['referencia' => 'artigo.conteudo', 'texto' => $conteudo],
+            'midias' => $listaMidias,
             'perguntas' => $lista,
         ],
     ];
     $pacote->referencias = $refs;
-    $pacote->hash = hash('sha256', json_encode($pacote->dados, JSON_UNESCAPED_UNICODE));
+    $pacote->hash = hash('sha256', json_encode($pacote->dados, JSON_UNESCAPED_UNICODE) . ($hashMidias ? '|' . implode(',', $hashMidias) : ''));
     return $pacote;
 }
 
@@ -240,7 +281,7 @@ function moderacaoMontarPacote(PDO $pdo, string $tipo, int $id): ?PacoteModeraca
 
     if ($tipo === 'artigo') {
         $stmt = $pdo->prepare("
-            SELECT a.titulo, a.conteudo, tc.nameTopic AS topico
+            SELECT a.titulo, a.conteudo, a.formato, tc.nameTopic AS topico
             FROM artigo a LEFT JOIN topiccards tc ON tc.id = a.id_topic
             WHERE a.id = ?
         ");
@@ -273,7 +314,12 @@ function moderacaoMontarPacote(PDO $pdo, string $tipo, int $id): ?PacoteModeraca
                 $perguntas[$pid]['alternativas'][] = ['texto' => (string) $l['texto_alternativa'], 'correta' => (int) $l['is_correct'] === 1];
             }
         }
-        return moderacaoConstruirPacoteArtigo($id, (string) $a['titulo'], $a['topico'], (string) $a['conteudo'], array_values($perguntas));
+        $midias = [];
+        foreach (artigoCarregarMidias($pdo, $id) as $m) {
+            $midias[] = ['tipo' => $m['tipo'], 'legenda' => (string) $m['legenda'], 'rotulo' => $m['caminho'], 'abs' => artigoCaminhoAbsolutoMidia($m['caminho'])];
+        }
+        $texto = artigoTextoPlano((string) $a['conteudo'], (string) $a['formato']);
+        return moderacaoConstruirPacoteArtigo($id, (string) $a['titulo'], $a['topico'], $texto, array_values($perguntas), $midias);
     }
 
     throw new InvalidArgumentException('Tipo de conteúdo inválido.');

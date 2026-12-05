@@ -10,6 +10,7 @@ require_once __DIR__ . '/../caminhos.php';
  */
 
 require_once __DIR__ . '/../sanitizar-html.php';
+require_once __DIR__ . '/../artigos/midias.php';
 require_once __DIR__ . '/../moderacao/politica.php';
 
 /**
@@ -328,7 +329,8 @@ function listarPostsParaPainel(PDO $pdo): array
 function listarArtigosParaPainel(PDO $pdo): array
 {
     $stmt = $pdo->prepare("
-        SELECT a.id, a.id_topic, a.titulo, a.conteudo, a.avaliacao_adm, a.created_at,
+        SELECT a.id, a.id_topic, a.titulo, a.conteudo, a.formato, a.avaliacao_adm, a.created_at,
+               COALESCE(md.total_imagens, 0) AS total_imagens, COALESCE(md.total_videos, 0) AS total_videos,
                tc.nameTopic AS nome_topico,
                tc.imgCard   AS img_topico,
                au.nomeDeUsuario AS autor_usuario, au.fotoPerfil AS autor_foto,
@@ -342,11 +344,19 @@ function listarArtigosParaPainel(PDO $pdo): array
             SELECT id_artigo, COUNT(*) AS total_perguntas, SUM(xp_recompensa) AS xp_total
             FROM quiz_pergunta GROUP BY id_artigo
         ) q ON q.id_artigo = a.id
+        LEFT JOIN (
+            SELECT id_artigo, SUM(tipo = 'imagem') AS total_imagens, SUM(tipo = 'video') AS total_videos
+            FROM artigo_midia GROUP BY id_artigo
+        ) md ON md.id_artigo = a.id
         " . sqlJoinsModeracao('artigo', 'a.id') . "
         ORDER BY " . SQL_ORDEM_MODERACAO . ", a.id DESC
     ");
     $stmt->execute();
-    return array_map(static fn($l) => prepararModeracaoLinha($l, 'artigo'), $stmt->fetchAll(PDO::FETCH_ASSOC));
+    return array_map(static function ($l) {
+        // Prévia do card: sempre texto puro (o HTML do artigo nunca vai cru para o painel)
+        $l['conteudo_texto'] = artigoTextoPlano((string) $l['conteudo'], (string) $l['formato']);
+        return prepararModeracaoLinha($l, 'artigo');
+    }, $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
 /**
@@ -357,7 +367,7 @@ function listarArtigosParaPainel(PDO $pdo): array
 function buscarArtigoComQuiz(PDO $pdo, int $id): ?array
 {
     $stmtArt = $pdo->prepare("
-        SELECT a.id, a.titulo, a.conteudo, a.avaliacao_adm, a.created_at,
+        SELECT a.id, a.titulo, a.conteudo, a.formato, a.avaliacao_adm, a.created_at,
                tc.nameTopic AS nome_topico, tc.imgCard AS img_topico,
                au.nomeDeUsuario AS autor_usuario,
                " . sqlColunasModeracao() . "
@@ -413,7 +423,9 @@ function buscarArtigoComQuiz(PDO $pdo, int $id): ?array
     return [
         'id' => (int) $artigo['id'],
         'titulo' => $artigo['titulo'],
-        'conteudo' => $artigo['conteudo'],
+        'conteudo' => artigoTextoPlano((string) $artigo['conteudo'], (string) $artigo['formato']),
+        // HTML reconstruído e sanitizado no servidor, com as imagens e vídeos do artigo
+        'conteudo_html' => artigoHtmlExibicao((string) $artigo['conteudo'], (string) $artigo['formato'], artigoCarregarMidias($pdo, $id)),
         'status' => $artigo['avaliacao_adm'],
         'topico' => $artigo['nome_topico'],
         'imagem' => !empty($artigo['img_topico']) ? urlImagemAdm($artigo['img_topico']) : null,

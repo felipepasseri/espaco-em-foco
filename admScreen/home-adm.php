@@ -657,10 +657,16 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                                     <span class="adm-meta-line"><?= admIcone('calendario') ?> <?= admData($art['created_at']) ?? 'Data não registrada' ?></span>
                                 </div>
                                 <h3 class="adm-post-title adm-texto-quebravel"><?= admEsc($art['titulo']) ?></h3>
-                                <div class="adm-post-preview"><p class="adm-texto-quebravel adm-clamp adm-clamp-4"><?= admEsc($art['conteudo']) ?></p></div>
+                                <div class="adm-post-preview"><p class="adm-texto-quebravel adm-clamp adm-clamp-4"><?= admEsc($art['conteudo_texto']) ?></p></div>
                                 <div class="adm-chips">
                                     <span class="adm-chip"><?= admIcone('pergunta') ?> <?= $totalPerguntas ?> <?= $totalPerguntas === 1 ? 'pergunta' : 'perguntas' ?></span>
                                     <span class="adm-chip"><?= admIcone('estrela') ?> <?= (int) $art['xp_total'] ?> XP no quiz</span>
+                                    <?php if ((int) $art['total_imagens'] > 0): ?>
+                                        <span class="adm-chip"><?= admIcone('imagem') ?> <?= (int) $art['total_imagens'] ?> <?= (int) $art['total_imagens'] === 1 ? 'imagem' : 'imagens' ?></span>
+                                    <?php endif; ?>
+                                    <?php if ((int) $art['total_videos'] > 0): ?>
+                                        <span class="adm-chip adm-chip-video"><?= admIcone('video') ?> <?= (int) $art['total_videos'] ?> <?= (int) $art['total_videos'] === 1 ? 'vídeo' : 'vídeos' ?> (assista antes de aprovar)</span>
+                                    <?php endif; ?>
                                 </div>
                                 <?= admBlocoModeracao($art) ?>
                             </div>

@@ -1,0 +1,9 @@
+# Arquivos enviados pelos usuários (fórum, perfil, artigos): nunca são executados como código.
+# Mesmo que um arquivo com extensão de script chegue aqui, ele não é servido.
+<FilesMatch "\.(?i:php[0-9]?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp|shtml|html?|svg|js)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

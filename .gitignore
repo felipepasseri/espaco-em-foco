@@ -1,4 +1,4 @@
-config.php
+/config.php
 error_log
 *.log
 instrucoes.md
@@ -16,7 +16,8 @@ vendor/
 moderacao/avaliacao/resultados/
 
 # Arquivos enviados pelos usuários (conteúdo dos usuários; os já versionados continuam no repositório)
-img/uploads/
+img/uploads/*
+!img/uploads/.htaccess
 
 # Segredos e credenciais em geral
 .env
