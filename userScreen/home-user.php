@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config.php';
 require_once 'user-functions.php';
 require_once 'calcularXp.php';
 require_once __DIR__ . '/../conquistas/vitrine.php';
+require_once __DIR__ . '/../missoes/servico.php';
 
 // Administradores também podem usar a área comum ("Ver como usuário"),
 // mantendo suas permissões; o retorno ao painel fica no botão "Admin" do header.
@@ -69,6 +70,14 @@ try {
 } catch (Throwable $e) {
   error_log('[home-user] conquistas: ' . $e->getMessage());
 }
+
+// Missões do dia e da semana (geradas no primeiro acesso do período). Uma falha aqui não derruba a página.
+$missoesUsuario = null;
+try {
+  $missoesUsuario = ServicoMissoes::com($pdo)->painelUsuario($_SESSION['user']);
+} catch (Throwable $e) {
+  error_log('[home-user] missões: ' . $e->getMessage());
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -78,14 +87,15 @@ try {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home</title>
-  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
-  <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/apiCards.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/minhas-publicacoes.js" defer></script>
-  <script src="<?= URL_BASE ?>/userScreen/home-user.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
+  <link rel="stylesheet" href="<?= urlEstatico('style.css') ?>" />
+  <script src="<?= urlEstatico('scripts/index.js') ?>" type="module" defer></script>
+  <script src="<?= urlEstatico('scripts/apiCards.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/selo-admin.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/minhas-publicacoes.js') ?>" defer></script>
+  <script src="<?= urlEstatico('userScreen/home-user.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas-notificacao.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/missoes.js') ?>" defer></script>
 </head>
 
 <body>
@@ -96,12 +106,12 @@ try {
     <section class="profile-dashboard" id="inicio">
       <div class="user-info">
         <div class="user-banner">
-          <img src="<?= URL_BASE ?>/<?= $userData['bannerPerfil'] ?>" alt="Banner do Perfil" class="banner-img" />
+          <img src="<?= htmlspecialchars(urlArquivoPublico($userData['bannerPerfil'] ?? '', 'userScreen/banner-exemplo.jpg')) ?>" alt="Banner do Perfil" class="banner-img" />
         </div>
 
         <div class="user-profile">
           <div class="profile-avatar">
-            <img src="<?= URL_BASE ?>/<?= $userData['fotoPerfil'] ?>" alt="Foto de Perfil" class="avatar-img" />
+            <img src="<?= htmlspecialchars(urlArquivoPublico($userData['fotoPerfil'] ?? '')) ?>" alt="Foto de Perfil" class="avatar-img" />
           </div>
           <div class="profile-details">
             <h1 class="user-name nome-com-selo"><?= htmlspecialchars($userData['nome'] . " " . $userData['sobrenome']) ?><?= ((int) ($userroles['codTypeRoles'] ?? 0) === 1) ? seloAdminHtml('lg') : '' ?></h1>
@@ -167,34 +177,13 @@ try {
     <?= $catalogoConquistas ? conquistasVitrineHtml($catalogoConquistas, (string) $userData['nomeDeUsuario'], true) : '' ?>
 
     <section class="dashboard-row-2" id="missoes">
-      <div class="missions-container">
+      <div class="missions-container ms-painel-caixa">
         <h2 class="section-title">Missões Espaciais</h2>
-
-        <ul class="topics-cards-list visible fade-in animate missions-list-custom">
-          <li class="topic-card" style="background: url(&quot;mercurio.png&quot;) center center / cover no-repeat;">
-            <article>
-              <header>
-                <h3>Lançamento Diario</h3>
-              </header>
-              <footer>
-                <p>Aqui é uma breve descrição descrevendo o desafio diario.</p>
-                <a class="button">Iniciar Missão</a>
-              </footer>
-            </article>
-          </li>
-
-          <li class="topic-card" style="background: url(&quot;mercurio.png&quot;) center center / cover no-repeat;">
-            <article>
-              <header>
-                <h3>Lançamento Semanal</h3>
-              </header>
-              <footer>
-                <p>Aqui é uma breve descrição descrevendo o desafio semanal.</p>
-                <a class="button">Iniciar Missão</a>
-              </footer>
-            </article>
-          </li>
-        </ul>
+        <p class="ms-subtitulo">Sua jornada pelo universo continua: conclua missões e ganhe XP.</p>
+        <!-- Montado por scripts/missoes.js -->
+        <div class="ms-painel" id="missoes-painel" aria-busy="true">
+          <div class="ms-estado"><p>Carregando as missões...</p></div>
+        </div>
       </div>
 
       <div class="articles-container">
@@ -250,6 +239,20 @@ try {
     </section>
 
     <!-- =========================================
+         SUAS MISSÕES (cards montados por scripts/missoes.js)
+    ========================================= -->
+    <section class="ms-secao" id="suas-missoes" aria-labelledby="suas-missoes-titulo">
+      <div class="ms-cabecalho">
+        <h2 class="section-title" id="suas-missoes-titulo">Suas missões</h2>
+        <div class="ms-abas" id="missoes-abas" role="tablist" aria-label="Período das missões"></div>
+      </div>
+      <div id="missoes-lista" role="tabpanel" tabindex="-1"></div>
+      <?php if ($missoesUsuario): ?>
+      <script type="application/json" id="missoes-dados"><?= json_encode($missoesUsuario, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+      <?php endif; ?>
+    </section>
+
+    <!-- =========================================
          MINHAS PUBLICAÇÕES (situação da moderação)
     ========================================= -->
     <section class="minhas-publicacoes" aria-labelledby="mp-titulo">
@@ -261,48 +264,6 @@ try {
         </div>
       </div>
       <div id="mp-conteudo" class="mp-conteudo" aria-live="polite"></div>
-    </section>
-
-    <section class="explore-dashboard">
-      <h2 class="section-title">Explore mais o nosso universo</h2>
-
-      <ul class="topics-cards-list visible fade-in animate explore-list-custom">
-        <li class="topic-card" style="background: url(&quot;mercurio.png&quot;) center center / cover no-repeat;">
-          <article>
-            <header>
-              <h3>Lançamento Semanal</h3>
-            </header>
-            <footer>
-              <p>Aqui é uma breve descrição descrevendo o desafio semanal.</p>
-              <a href="#" class="button">Iniciar Missão</a>
-            </footer>
-          </article>
-        </li>
-
-        <li class="topic-card" style="background: url(&quot;mercurio.png&quot;) center center / cover no-repeat;">
-          <article>
-            <header>
-              <h3>Lançamento Semanal</h3>
-            </header>
-            <footer>
-              <p>Aqui é uma breve descrição descrevendo o desafio semanal.</p>
-              <a class="button">Iniciar Missão</a>
-            </footer>
-          </article>
-        </li>
-
-        <li class="topic-card" style="background: url(&quot;mercurio.png&quot;) center center / cover no-repeat;">
-          <article>
-            <header>
-              <h3>Lançamento Semanal</h3>
-            </header>
-            <footer>
-              <p>Aqui é uma breve descrição descrevendo o desafio semanal.</p>
-              <a class="button">Iniciar Missão</a>
-            </footer>
-          </article>
-        </li>
-      </ul>
     </section>
 
     <section class="topics" id="topicos">

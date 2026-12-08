@@ -191,9 +191,7 @@
                 }
             }
 
-            const rect = trigger.getBoundingClientRect();
-            hoverCard.style.top = `${rect.bottom + 5}px`;
-            hoverCard.style.left = `${rect.left}px`;
+            SeloAdmin.posicionarHoverCard(hoverCard, trigger);
             hoverCard.classList.remove('hidden');
         }
     });

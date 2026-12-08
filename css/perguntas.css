@@ -33,6 +33,11 @@
     gap: 12px;
 }
 
+.dificuldade-badge,
+.xp-badge {
+    white-space: nowrap;
+}
+
 .dificuldade-badge {
     background: rgba(255, 174, 0, 0.2);
     color: #ffae00;
@@ -300,6 +305,12 @@
     color: #fff;
     margin-bottom: 40px;
     line-height: 1.5;
+}
+
+.result-missoes {
+    margin: -24px 0 40px;
+    color: #FFAE00;
+    font-weight: 600;
 }
 
 .result-aprovado {

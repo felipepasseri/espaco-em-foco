@@ -40,6 +40,12 @@ time, mark, audio, video {
     font-family: "Poppins", sans-serif;
 }
 
+/* Campos e botões não herdam a fonte sozinhos, e sem border-box um width: 100% passa da borda */
+input, textarea, select, button {
+    box-sizing: border-box;
+    font-family: "Poppins", sans-serif;
+}
+
 article, aside, details, figcaption, figure, 
 footer, header, hgroup, menu, nav, section {
     display: block;

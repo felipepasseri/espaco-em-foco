@@ -115,6 +115,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    /** Clique em qualquer elemento do seletor, inclusive nos que forem carregados depois. */
+    function aoClicarEm(seletor, tratar) {
+        document.addEventListener("click", (e) => {
+            const alvo = e.target.closest(seletor);
+            if (alvo) tratar(alvo);
+        });
+    }
+
     // =========================================================================
     // 1. NAVEGAÇÃO POR ABAS E KPIS
     // =========================================================================
@@ -173,13 +181,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const filterVal = pill.dataset.filter;
                 const items = section.querySelectorAll(".adm-item-card");
-                // Situações que ficam fora de "Todos" (ex.: suspeitos e recusados pela IA na moderação)
-                const foraDeTodos = (group.dataset.excluirTodos || "").split(",").filter(Boolean);
                 let visiveis = 0;
 
                 items.forEach(item => {
                     const status = item.dataset.status;
-                    const mostrar = filterVal === "all" ? !foraDeTodos.includes(status) : status === filterVal;
+                    const mostrar = filterVal === "all" || status === filterVal;
                     item.hidden = !mostrar;
                     item.style.display = mostrar ? "flex" : "none";
                     if (mostrar) visiveis++;
@@ -200,6 +206,81 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
     });
+
+    // --- Posts e artigos: cada filtro é buscado no servidor, que devolve só o que pertence a ele
+    const FILTROS_SALVOS = "adm-moderacao-filtros";
+    const listasModeracao = {};
+
+    document.querySelectorAll("[data-moderacao]").forEach(grupo => {
+        const tipo = grupo.dataset.moderacao;
+        const grade = document.querySelector(`[data-moderacao-lista="${tipo}"]`);
+        const vazio = document.querySelector(`[data-moderacao-vazio="${tipo}"]`);
+        const mais = document.querySelector(`[data-moderacao-mais="${tipo}"]`);
+        const estado = { filtro: "todos", pagina: 0, pedido: 0 };
+        listasModeracao[tipo] = estado;
+
+        async function buscar(filtro, pagina) {
+            const pedido = ++estado.pedido;
+            mais.disabled = true;
+            if (pagina === 0) {
+                estado.filtro = filtro;
+                estado.pagina = 0;
+                grupo.querySelectorAll(".filter-pill").forEach(p => p.classList.toggle("active", p.dataset.filtro === filtro));
+                mais.hidden = true;
+                vazio.hidden = true;
+                renderEstado(grade, "carregando", "Carregando conteúdos...");
+            }
+            let data = null;
+            try {
+                const res = await fetch(`${URL_BASE}/admScreen/listarModeracao.php?tipo=${tipo}&filtro=${filtro}&pagina=${pagina}`, { headers: { "Accept": "application/json" } });
+                data = await lerJson(res);
+            } catch (err) {
+                console.error(err);
+            }
+            if (pedido !== estado.pedido) return; // outro filtro foi escolhido nesse meio-tempo
+            mais.disabled = false;
+
+            if (!data || !data.sucesso) {
+                const texto = (data && data.erro) || "Não foi possível carregar. Verifique sua conexão.";
+                if (pagina > 0) alert(texto);
+                else renderEstado(grade, "erro", texto);
+                return;
+            }
+            const novos = document.createElement("template");
+            novos.innerHTML = data.html; // cards montados e escapados no servidor (adm-cards.php)
+            const imagens = [...novos.content.querySelectorAll(".adm-galeria-item img")];
+            if (pagina === 0) grade.replaceChildren(novos.content);
+            else grade.append(novos.content);
+            imagens.forEach(observarImagem);
+            estado.pagina = pagina;
+            vazio.hidden = grade.childElementCount > 0;
+            mais.hidden = !data.tem_mais;
+            grupo.querySelectorAll(".filter-pill").forEach(p => {
+                const n = data.contagem[p.dataset.filtro] || 0;
+                p.querySelector(".js-contagem").textContent = n;
+                p.classList.toggle("is-vazio", n === 0);
+            });
+        }
+
+        grupo.addEventListener("click", (e) => {
+            const pill = e.target.closest(".filter-pill");
+            if (pill) buscar(pill.dataset.filtro, 0);
+        });
+        mais.addEventListener("click", () => buscar(estado.filtro, estado.pagina + 1));
+
+        // Depois de uma decisão a página recarrega: volta para o filtro em que o administrador estava
+        let salvos = {};
+        try { salvos = JSON.parse(sessionStorage.getItem(FILTROS_SALVOS)) || {}; } catch (_) { /* sem armazenamento */ }
+        if (salvos[tipo] && salvos[tipo] !== "todos" && grupo.querySelector(`[data-filtro="${CSS.escape(salvos[tipo])}"]`)) buscar(salvos[tipo], 0);
+    });
+    try { sessionStorage.removeItem(FILTROS_SALVOS); } catch (_) { /* sem armazenamento */ }
+
+    function recarregarMantendoFiltro() {
+        const filtros = {};
+        Object.entries(listasModeracao).forEach(([tipo, l]) => { filtros[tipo] = l.filtro; });
+        try { sessionStorage.setItem(FILTROS_SALVOS, JSON.stringify(filtros)); } catch (_) { /* sem armazenamento */ }
+        location.reload();
+    }
 
     // =========================================================================
     // 3. GERENCIADOR DE MODAIS
@@ -722,51 +803,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // --- Posts: o conteúdo completo (já sanitizado) está no próprio card; sem nova requisição
-    document.querySelectorAll(".btn-ver-conteudo-post").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const card = btn.closest(".adm-post-card");
-            if (!card) return;
+    aoClicarEm(".btn-ver-conteudo-post", (btn) => {
+        const card = btn.closest(".adm-post-card");
+        if (!card) return;
 
-            const meta = [`Por @${card.dataset.autor}`, `Tópico: ${card.dataset.topico}`];
-            if (card.dataset.data) meta.push(card.dataset.data);
-            meta.push(card.dataset.statusLabel);
+        const meta = [`Por @${card.dataset.autor}`, `Tópico: ${card.dataset.topico}`];
+        if (card.dataset.data) meta.push(card.dataset.data);
+        meta.push(card.dataset.statusLabel);
 
-            const link = card.dataset.publicado === "1" ? `${URL_BASE}/userScreen/post.php?id=${encodeURIComponent(card.dataset.id)}` : null;
-            abrirVisualizacao(card.dataset.titulo, meta.join(" • "), link);
+        const link = card.dataset.publicado === "1" ? `${URL_BASE}/userScreen/post.php?id=${encodeURIComponent(card.dataset.id)}` : null;
+        abrirVisualizacao(card.dataset.titulo, meta.join(" • "), link);
 
-            visCorpo.replaceChildren();
-            const corpo = el("div", "adm-full-content-box adm-rich-content");
-            const origem = card.querySelector(".js-conteudo-post");
-            corpo.innerHTML = origem ? origem.innerHTML : ""; // mesmo HTML sanitizado do card
-            if (!corpo.textContent.trim()) {
-                corpo.replaceChildren(el("em", "adm-meta-suave", "Publicação sem texto."));
-            }
-            visCorpo.appendChild(corpo);
+        visCorpo.replaceChildren();
+        const corpo = el("div", "adm-full-content-box adm-rich-content");
+        const origem = card.querySelector(".js-conteudo-post");
+        corpo.innerHTML = origem ? origem.innerHTML : ""; // mesmo HTML sanitizado do card
+        if (!corpo.textContent.trim()) {
+            corpo.replaceChildren(el("em", "adm-meta-suave", "Publicação sem texto."));
+        }
+        visCorpo.appendChild(corpo);
 
-            let imagens = [];
-            try {
-                imagens = JSON.parse(card.dataset.imagens || "[]");
-            } catch (_) {
-                imagens = [];
-            }
-            if (imagens.length) {
-                visCorpo.appendChild(el("span", "detail-label", `Imagens anexadas (${imagens.length})`));
-                visCorpo.appendChild(renderGaleriaCompleta(imagens));
-            } else {
-                const semImg = el("span", "adm-meta-line adm-meta-suave");
-                semImg.append(icone("imagem"), " Sem imagens anexadas");
-                visCorpo.appendChild(semImg);
-            }
+        let imagens = [];
+        try {
+            imagens = JSON.parse(card.dataset.imagens || "[]");
+        } catch (_) {
+            imagens = [];
+        }
+        if (imagens.length) {
+            visCorpo.appendChild(el("span", "detail-label", `Imagens anexadas (${imagens.length})`));
+            visCorpo.appendChild(renderGaleriaCompleta(imagens));
+        } else {
+            const semImg = el("span", "adm-meta-line adm-meta-suave");
+            semImg.append(icone("imagem"), " Sem imagens anexadas");
+            visCorpo.appendChild(semImg);
+        }
 
-            // Parecer da IA e decisão humana (mesmo HTML já escapado do card)
-            const blocoModeracao = card.querySelector(".js-bloco-moderacao");
-            if (blocoModeracao) {
-                visCorpo.appendChild(el("span", "detail-label", "Pré-moderação e decisão"));
-                const copia = blocoModeracao.cloneNode(true);
-                copia.querySelectorAll("details").forEach(d => { d.open = true; });
-                visCorpo.appendChild(copia);
-            }
-        });
+        // Parecer da IA e decisão humana (mesmo HTML já escapado do card)
+        const blocoModeracao = card.querySelector(".js-bloco-moderacao");
+        if (blocoModeracao) {
+            visCorpo.appendChild(el("span", "detail-label", "Pré-moderação e decisão"));
+            const copia = blocoModeracao.cloneNode(true);
+            copia.querySelectorAll("details").forEach(d => { d.open = true; });
+            visCorpo.appendChild(copia);
+        }
     });
 
     // --- Artigos: detalhes + quiz carregados sob demanda
@@ -956,29 +1035,27 @@ document.addEventListener("DOMContentLoaded", () => {
         visCorpo.appendChild(lista);
     }
 
-    document.querySelectorAll(".btn-ver-conteudo-artigo").forEach(btn => {
-        btn.addEventListener("click", async () => {
-            const id = btn.dataset.id;
-            abrirVisualizacao("Carregando artigo...", "");
-            renderEstado(visCorpo, "carregando", "Carregando artigo e perguntas...");
+    aoClicarEm(".btn-ver-conteudo-artigo", async (btn) => {
+        const id = btn.dataset.id;
+        abrirVisualizacao("Carregando artigo...", "");
+        renderEstado(visCorpo, "carregando", "Carregando artigo e perguntas...");
 
-            try {
-                const res = await fetch(`${URL_BASE}/admScreen/buscarArtigo.php?id=${encodeURIComponent(id)}`, {
-                    headers: { "Accept": "application/json" }
-                });
-                const data = await lerJson(res);
-                if (!res.ok || !data || !data.sucesso) {
-                    visTitulo.textContent = "Não foi possível carregar";
-                    renderEstado(visCorpo, "erro", (data && data.erro) || "Erro ao carregar o artigo.");
-                    return;
-                }
-                renderArtigo(data.artigo);
-            } catch (err) {
-                console.error(err);
+        try {
+            const res = await fetch(`${URL_BASE}/admScreen/buscarArtigo.php?id=${encodeURIComponent(id)}`, {
+                headers: { "Accept": "application/json" }
+            });
+            const data = await lerJson(res);
+            if (!res.ok || !data || !data.sucesso) {
                 visTitulo.textContent = "Não foi possível carregar";
-                renderEstado(visCorpo, "erro", "Erro ao se comunicar com o servidor. Verifique sua conexão.");
+                renderEstado(visCorpo, "erro", (data && data.erro) || "Erro ao carregar o artigo.");
+                return;
             }
-        });
+            renderArtigo(data.artigo);
+        } catch (err) {
+            console.error(err);
+            visTitulo.textContent = "Não foi possível carregar";
+            renderEstado(visCorpo, "erro", "Erro ao se comunicar com o servidor. Verifique sua conexão.");
+        }
     });
 
     // =========================================================================
@@ -1048,9 +1125,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return { ok: res.ok && data && data.sucesso, data };
     }
 
-    document.querySelectorAll(".btn-decisao-moderacao").forEach(btn => {
-        btn.addEventListener("click", () => abrirDecisao(btn));
-    });
+    aoClicarEm(".btn-decisao-moderacao", abrirDecisao);
 
     document.getElementById("decisao-cancelar").addEventListener("click", () => fecharModal("modalDecisaoModeracao"));
 
@@ -1076,7 +1151,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             fecharModal("modalDecisaoModeracao");
             alert(data.mensagem || "Decisão registrada.");
-            location.reload();
+            recarregarMantendoFiltro();
         } catch (err) {
             console.error(err);
             renderEstado(decisaoEls.erro, "erro", "Erro de comunicação com o servidor.");
@@ -1086,21 +1161,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.querySelectorAll(".btn-reanalisar-moderacao").forEach(btn => {
-        btn.addEventListener("click", async () => {
-            if (!confirm("Enviar este conteúdo novamente para a análise automática da IA?")) return;
-            btn.disabled = true;
-            try {
-                const { ok, data } = await enviarAcaoModeracao(btn.dataset.tipo, btn.dataset.id, "reanalisar");
-                alert(ok ? (data.mensagem || "Reenviado para análise.") : ("Erro: " + ((data && data.erro) || "Não foi possível reenviar.")));
-                if (ok) location.reload();
-                else btn.disabled = false;
-            } catch (err) {
-                console.error(err);
-                alert("Erro de comunicação com o servidor.");
-                btn.disabled = false;
-            }
-        });
+    aoClicarEm(".btn-reanalisar-moderacao", async (btn) => {
+        if (!confirm("Enviar este conteúdo novamente para a análise automática da IA?")) return;
+        btn.disabled = true;
+        try {
+            const { ok, data } = await enviarAcaoModeracao(btn.dataset.tipo, btn.dataset.id, "reanalisar");
+            alert(ok ? (data.mensagem || "Reenviado para análise.") : ("Erro: " + ((data && data.erro) || "Não foi possível reenviar.")));
+            if (ok) recarregarMantendoFiltro();
+            else btn.disabled = false;
+        } catch (err) {
+            console.error(err);
+            alert("Erro de comunicação com o servidor.");
+            btn.disabled = false;
+        }
     });
 
     document.getElementById("btn-fechar-vis").addEventListener("click", () => {

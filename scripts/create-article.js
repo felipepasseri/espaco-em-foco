@@ -427,9 +427,9 @@
                 <div class="form-group">
                     <label class="form-label">Dificuldade</label>
                     <select class="form-select q-dificuldade" required>
-                        <option value="facil">Fácil (200 XP)</option>
-                        <option value="medio">Médio (500 XP)</option>
-                        <option value="dificil">Difícil (720 XP)</option>
+                        <option value="facil">Fácil (100 XP)</option>
+                        <option value="medio">Médio (250 XP)</option>
+                        <option value="dificil">Difícil (360 XP)</option>
                     </select>
                 </div>
             </div>

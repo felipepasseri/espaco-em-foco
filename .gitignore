@@ -24,3 +24,6 @@ img/uploads/*
 .env.*
 *.pem
 *.key
+
+# Scripts de migração do banco (só locais: não vão para o GitHub nem para o servidor)
+migracao-*.sql

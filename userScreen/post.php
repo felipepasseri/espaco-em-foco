@@ -93,11 +93,11 @@ try {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= htmlspecialchars($post['titulo_post']) ?> - Espaço em Foco</title>
   <meta name="description" content="<?= htmlspecialchars(mb_strimwidth(strip_tags($post['desc_post']), 0, 160, '...')) ?>" />
-  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
-  <link rel="stylesheet" href="<?= URL_BASE ?>/css/post.css" />
-  <script src="<?= URL_BASE ?>/scripts/selo-admin.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/enviar-denuncia.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/post.js" defer></script>
+  <link rel="stylesheet" href="<?= urlEstatico('style.css') ?>" />
+  <link rel="stylesheet" href="<?= urlEstatico('css/post.css') ?>" />
+  <script src="<?= urlEstatico('scripts/selo-admin.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/enviar-denuncia.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/post.js') ?>" defer></script>
 </head>
 
 <body>
@@ -118,7 +118,7 @@ try {
       <div class="post-author-header">
         <img src="<?= URL_BASE ?>/<?= htmlspecialchars($fotoPerfil) ?>" alt="Perfil" class="post-author-avatar" />
         <div class="post-author-info">
-          <span class="post-author-username hover-trigger"
+          <span class="nome-selo-linha"><span class="post-author-username hover-trigger"
                 data-admin="<?= !empty($post['is_admin']) ? '1' : '0' ?>" data-selo="servidor"
                 data-avatar="<?= URL_BASE ?>/<?= htmlspecialchars($fotoPerfil) ?>" data-user="<?= htmlspecialchars($post['nome_usuario_post']) ?>"
                 data-name="<?= htmlspecialchars($post['nome'] . ' ' . $post['sobrenome']) ?>"
@@ -128,7 +128,7 @@ try {
                 data-isfollowing="<?= $post['estou_seguindo'] ?>"
                 data-isme="<?= $post['nome_usuario_post'] === $myUsername ? 'true' : 'false' ?>">
             <?= htmlspecialchars($post['nome_usuario_post']) ?>
-          </span><?= !empty($post['is_admin']) ? seloAdminHtml('sm') : '' ?>
+          </span><?= !empty($post['is_admin']) ? seloAdminHtml('sm') : '' ?></span>
           <span class="post-author-time"><?= tempoRelativo($post['created_at']) ?></span>
         </div>
         <span class="post-topic-badge"><?= htmlspecialchars($post['topic_post']) ?></span>
@@ -276,8 +276,8 @@ try {
   </main>
 
   <?php include_once "../footer.php" ?>
-  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas-notificacao.js') ?>" defer></script>
 </body>
 
 </html>

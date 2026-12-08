@@ -261,10 +261,19 @@
                     msg.innerText = 'Infelizmente você não atingiu a pontuação mínima para ganhar XP. Revise o artigo e tente novamente em 10 minutos.';
                 }
 
-                // Conquistas desbloqueadas por este quiz (notificação imediata)
-                if (window.ConquistasNotificacao && Array.isArray(data.conquistas_novas) && data.conquistas_novas.length) {
-                    window.ConquistasNotificacao.mostrar(data.conquistas_novas);
+                // XP de missões concluídas por este quiz (vale mesmo em tentativa reprovada)
+                if (data.missoes && data.missoes.xp > 0) {
+                    const extra = document.createElement('p');
+                    extra.className = 'result-missoes';
+                    extra.textContent = `+${data.missoes.xp} XP de missões concluídas`;
+                    msg.insertAdjacentElement('afterend', extra);
+                    if (!data.aprovado && data.upou_de_nivel) {
+                        msg.innerText += `\n\nVocê alcançou o Nível ${data.novo_nivel}!`;
+                    }
                 }
+
+                // Missões e conquistas deste quiz (aviso imediato)
+                window.ConquistasNotificacao?.mostrarResultado(data);
             })
             .catch(err => {
                 loaderScreen.style.display = 'none';

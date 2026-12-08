@@ -105,7 +105,7 @@ function oauthMensagemErro(string $codigo): ?string
         'email_ausente' => 'Essa conta não informou um e-mail. Use outra conta ou cadastre-se com e-mail e senha.',
         'vinculo_nao_confiavel' => 'Já existe uma conta com esse e-mail. Entre com e-mail e senha.',
         'conta_em_uso' => 'Essa conta acabou de ser criada ou vinculada. Tente entrar de novo.',
-        'cadastro_expirado' => 'O cadastro demorou demais. Clique de novo em Google ou Microsoft.',
+        'cadastro_expirado' => 'O cadastro demorou demais. Clique de novo no botão do Google.',
         'janela' => 'Não foi possível abrir a janela do Google. Permita janelas pop-up para este site e tente de novo.',
         'interno' => 'Ocorreu um erro ao entrar. Tente de novo.',
     ][$codigo] ?? null;

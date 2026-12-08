@@ -43,14 +43,14 @@
 }
 
 .team #team-content .img.lucas {
-    background: url('../img/lucas-foto.png') no-repeat;
-    background-position: center;
+    background: url('../img/lucas-equipe.jpg') no-repeat;
+    background-position: 86% center; /* ele está à direita na foto */
     background-size: cover;
 }
 
 .team #team-content .img.guilherme {
-    background: url('../img/guilherme-foto.png') no-repeat;
-    background-position: center;
+    background: url('../img/guilherme-equipe.jpg') no-repeat;
+    background-position: 44% center;
     background-size: cover;
 }
 

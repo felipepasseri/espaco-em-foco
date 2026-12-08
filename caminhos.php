@@ -68,6 +68,13 @@ function urlSite(string $caminho): string
     return URL_BASE . '/' . ltrim($caminho, '/');
 }
 
+/** URL de um CSS ou JS com a data do arquivo (?v=): quando ele muda, o navegador não usa a cópia antiga. */
+function urlEstatico(string $caminho): string
+{
+    $caminho = ltrim($caminho, '/');
+    return URL_BASE . '/' . $caminho . '?v=' . (int) @filemtime(__DIR__ . '/' . $caminho);
+}
+
 /**
  * URL de uma imagem salva no banco (formato "img/..."), com imagem padrão se estiver vazia.
  * Links externos (http/https) são mantidos.
@@ -84,8 +91,19 @@ function urlArquivoPublico(?string $caminhoSalvo, string $padrao = 'img/user-pro
     return urlSite($caminho);
 }
 
-/** <script> que expõe a base ao JavaScript (window.URL_BASE). Deve vir no <head>, antes dos scripts. */
+/** Ícone do site na aba do navegador e na tela inicial do celular. Impresso por tagUrlBase(). */
+function tagFavicon(): string
+{
+    return '<link rel="icon" href="' . urlEstatico('favicon.ico') . '" sizes="32x32">'
+        . '<link rel="icon" href="' . urlEstatico('img/favicon/favicon.svg') . '" type="image/svg+xml">'
+        . '<link rel="apple-touch-icon" href="' . urlEstatico('img/favicon/apple-touch-icon.png') . '">';
+}
+
+/**
+ * <script> que expõe a base ao JavaScript (window.URL_BASE), mais o favicon, já que toda página
+ * chama esta função. Deve vir no <head>, antes dos scripts.
+ */
 function tagUrlBase(): string
 {
-    return '<script>window.URL_BASE = ' . json_encode(URL_BASE, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) . ';</script>';
+    return '<script>window.URL_BASE = ' . json_encode(URL_BASE, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) . ';</script>' . tagFavicon();
 }

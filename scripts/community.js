@@ -273,9 +273,7 @@
             const hcFollowBtn = document.getElementById('hc-follow-btn');
             hcFollowBtn.style.display = 'none'; // Simplificado para community
 
-            const rect = trigger.getBoundingClientRect();
-            hoverCard.style.top = `${rect.bottom + 5}px`;
-            hoverCard.style.left = `${rect.left}px`;
+            SeloAdmin.posicionarHoverCard(hoverCard, trigger);
             hoverCard.classList.remove('hidden');
         }
     });

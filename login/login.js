@@ -108,14 +108,13 @@ termsScreenBtn.addEventListener('click', () => {
 
 
 
-// ---- Login / cadastro com Google e Microsoft ----
+// ---- Login / cadastro com Google ----
 // Credenciais e validação ficam todas no servidor.
 // No painel de cadastro, os Termos precisam estar aceitos antes (como no cadastro por e-mail);
 // no painel de login, se a conta for nova, o aceite é pedido na etapa "Seu Perfil".
-//  - Microsoft: redirecionamento (login/oauth-iniciar.php -> Microsoft -> login/oauth-retorno.php).
-//  - Google: janela do próprio Google (Google Identity Services). O redirecionamento do Google não
-//    funciona na hospedagem: o retorno traz "iss=https://..." na URL e o ModSecurity recusa (406).
-//    A janela entrega o código a esta página, que o envia por POST a api/api-oauth-google.php.
+// Usa a janela do próprio Google (Google Identity Services). O redirecionamento não funciona na
+// hospedagem: o retorno traz "iss=https://..." na URL e o ModSecurity recusa (406).
+// A janela entrega o código a esta página, que o envia por POST a api/api-oauth-google.php.
 
 const loginSocial = {
     irParaErro(codigo) {
@@ -220,17 +219,10 @@ const googleJanela = {
     },
 };
 
-document.querySelectorAll('.social-btn[data-oauth]').forEach((botao) => {
+document.querySelectorAll('.social-btn[data-oauth="google"]').forEach((botao) => {
     botao.addEventListener('click', () => {
         const contexto = loginSocial.contexto(botao);
-        if (!contexto) return;
-        if (botao.dataset.oauth === 'google') {
-            googleJanela.abrir(contexto);
-            return;
-        }
-        const params = new URLSearchParams({ provedor: botao.dataset.oauth, origem: contexto.origem });
-        if (contexto.termos) params.set('termos', '1');
-        window.location.href = `${URL_BASE}/login/oauth-iniciar.php?${params}`;
+        if (contexto) googleJanela.abrir(contexto);
     });
 });
 

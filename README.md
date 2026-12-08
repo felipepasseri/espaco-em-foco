@@ -47,7 +47,7 @@ Ao criar uma conta e fazer login, o usuário é levado a um **painel personaliza
 - **Recuperação de senha** — fluxo multi-etapas com verificação por código enviado ao email
 - **Termos de Serviço** — modal com termos completos que o usuário deve aceitar antes do cadastro
 - **Sistema de roles** — diferenciação entre usuário comum e administrador, com redirecionamentos automáticos
-- **Login social** — botões preparados para integração com Google e Microsoft
+- **Login social** — entrar ou cadastrar-se com a conta Google
 
 ### 👤 Perfil do Usuário
 
@@ -227,11 +227,13 @@ espaco-em-foco/
 │   ├── cryp2graph2.php             #   Funções auxiliares de hash SHA-256 (legado)
 │   ├── verify-user.php             #   Verificação de role do usuário autenticado
 │   ├── mudarsenha.php              #   Etapa 1: Solicitar reset de senha (email)
-│   ├── mudarsenha02.php            #   Etapa 2: Verificar existência do email
+│   ├── mudarsenha02.php            #   Etapa 2: Gerar e enviar o código
 │   ├── mudarsenha03.php            #   Etapa 3: Inserir código de verificação
 │   ├── mudarsenha04.php            #   Etapa 4: Validar código
 │   ├── mudarsenha05.php            #   Etapa 5: Definir nova senha
 │   ├── mudarsenha06.php            #   Etapa 6: Salvar nova senha no banco
+│   ├── senha-regras.php            #   Requisitos da senha e barra de força
+│   ├── senha-redefinicao.php       #   Regras da redefinição (código, limites, troca)
 │   ├── mudarsenha.js               #   Validação JS do formulário de email
 │   ├── mudarsenha.css              #   Estilos do fluxo de reset
 │   ├── mudarsenha03.js             #   Validação JS do formulário de código

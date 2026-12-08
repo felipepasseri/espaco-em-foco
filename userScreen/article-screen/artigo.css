@@ -229,6 +229,7 @@
 .btn-submit-quiz {
     margin: 0 auto;
     width: 250px;
+    max-width: 100%;
     font-size: 1.2rem;
 }
 

@@ -87,7 +87,28 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Mini perfil: o nome comprido ganha "..." e o selo continua ao lado */
+.nome-com-selo > #hc-username {
+    min-width: 0;
+}
+
+/* Nome + selo em listas, cards e comentários: sempre na mesma linha, mesmo dentro de uma coluna */
+.nome-selo-linha,
+.friend-name {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.nome-selo-linha > .hover-trigger,
+.friend-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 #hc-admin-badge[hidden] {
@@ -96,6 +117,7 @@
 
 #hc-admin-badge {
     display: inline-flex;
+    flex-shrink: 0;
     vertical-align: middle;
 }
 

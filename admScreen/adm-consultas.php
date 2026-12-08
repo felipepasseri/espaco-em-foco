@@ -245,8 +245,108 @@ function sqlJoinsModeracao(string $tipo, string $colunaId): string
         LEFT JOIN moderacao_decisao_adm md ON md.id = mc.id_decisao_atual";
 }
 
+/** Conteúdos por página nas abas de posts e artigos. */
+const ADM_MODERACAO_POR_PAGINA = 24;
+
+/**
+ * Filtros do painel => situações que cada um mostra. Suspeitos e recusados (pela IA ou por um
+ * administrador) só existem nos próprios filtros: nunca aparecem em "Todos" nem em "Pendentes".
+ */
+const ADM_SITUACOES_POR_FILTRO = [
+    'todos' => ['aguardando', 'sem_violacao', 'erro', 'aprovado'],
+    'pendentes' => ['aguardando', 'sem_violacao', 'erro'],
+    'aprovado' => ['aprovado'],
+    'suspeito' => ['suspeito'],
+    'recusado_ia' => ['recusado_ia'],
+    'recusado_adm' => ['recusado_adm'],
+    'aguardando' => ['aguardando'],
+    'sem_violacao' => ['sem_violacao'],
+    'erro' => ['erro'],
+];
+
 /** Ordem: o que precisa de atenção humana primeiro. */
 const SQL_ORDEM_MODERACAO = "FIELD(COALESCE(mc.status, 'PENDENTE'), 'PENDENTE', 'REPROVADO_IA', 'ERRO_ANALISE', 'AGUARDANDO_IA', 'APROVADO', 'REPROVADO_ADM')";
+
+/**
+ * Situação EFETIVA do conteúdo, em SQL: o status atual de `moderacao_conteudo` (ou, em conteúdos
+ * anteriores à pré-moderação, o de `avaliacao_adm`). O parecer da IA só conta enquanto nenhum
+ * administrador decidiu: um suspeito já aprovado é "aprovado", e o parecer fica só no histórico.
+ */
+function sqlFiltroModeracao(string $colunaAvaliacao): string
+{
+    return "CASE COALESCE(mc.status, CASE {$colunaAvaliacao} WHEN 'Aprovado' THEN 'APROVADO' WHEN 'Reprovado' THEN 'REPROVADO_ADM' ELSE 'AGUARDANDO_IA' END)
+            WHEN 'APROVADO' THEN 'aprovado'
+            WHEN 'REPROVADO_ADM' THEN 'recusado_adm'
+            WHEN 'REPROVADO_IA' THEN 'recusado_ia'
+            WHEN 'ERRO_ANALISE' THEN 'erro'
+            WHEN 'PENDENTE' THEN CASE WHEN ma.decisao_aplicada = 'FLAG_FOR_REVIEW' THEN 'suspeito' ELSE 'sem_violacao' END
+            ELSE 'aguardando' END";
+}
+
+/** Tabela, coluna de ID e ordenação de cada tipo de conteúdo moderado. */
+const ADM_FONTES_MODERACAO = [
+    'post' => ['tabela' => 'postagens_forum', 'ordem' => 'c.created_at DESC, c.id DESC'],
+    'artigo' => ['tabela' => 'artigo', 'ordem' => 'c.id DESC'],
+];
+
+/**
+ * Quantidade de conteúdos em cada filtro do painel, inclusive "Todos" e "Pendentes".
+ * @return array<string, int>
+ */
+function contarFiltrosModeracao(PDO $pdo, string $tipo): array
+{
+    $tabela = ADM_FONTES_MODERACAO[$tipo]['tabela'];
+    $linhas = $pdo->query("
+        SELECT " . sqlFiltroModeracao('c.avaliacao_adm') . " AS situacao, COUNT(*) AS total
+        FROM {$tabela} c " . sqlJoinsModeracao($tipo, 'c.id') . "
+        GROUP BY situacao
+    ")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+    $contagem = [];
+    foreach (ADM_SITUACOES_POR_FILTRO as $filtro => $situacoes) {
+        $contagem[$filtro] = 0;
+        foreach ($situacoes as $s) {
+            $contagem[$filtro] += (int) ($linhas[$s] ?? 0);
+        }
+    }
+    return $contagem;
+}
+
+/**
+ * Uma página de posts ou artigos de um filtro. O filtro é aplicado no banco, antes da paginação:
+ * o que está fora dele nunca sai do servidor.
+ *
+ * @return array{itens: array, tem_mais: bool}
+ */
+function listarModeracao(PDO $pdo, string $tipo, string $filtro, int $pagina = 0): array
+{
+    $fonte = ADM_FONTES_MODERACAO[$tipo];
+    $situacoes = ADM_SITUACOES_POR_FILTRO[$filtro];
+    $marcadores = implode(',', array_fill(0, count($situacoes), '?'));
+    $inicio = max(0, $pagina) * ADM_MODERACAO_POR_PAGINA;
+    $limite = ADM_MODERACAO_POR_PAGINA + 1; // um a mais para saber se há próxima página
+
+    $stmt = $pdo->prepare("
+        SELECT c.id
+        FROM {$fonte['tabela']} c " . sqlJoinsModeracao($tipo, 'c.id') . "
+        WHERE " . sqlFiltroModeracao('c.avaliacao_adm') . " IN ({$marcadores})
+        ORDER BY " . SQL_ORDEM_MODERACAO . ", {$fonte['ordem']}
+        LIMIT {$inicio}, {$limite}
+    ");
+    $stmt->execute($situacoes);
+    $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    $temMais = count($ids) > ADM_MODERACAO_POR_PAGINA;
+    $ids = array_slice($ids, 0, ADM_MODERACAO_POR_PAGINA);
+
+    $porId = $tipo === 'post' ? buscarPostsParaPainel($pdo, $ids) : buscarArtigosParaPainel($pdo, $ids);
+    $itens = [];
+    foreach ($ids as $id) { // mantém a ordem da consulta acima
+        if (isset($porId[$id])) {
+            $itens[] = $porId[$id];
+        }
+    }
+    return ['itens' => $itens, 'tem_mais' => $temMais];
+}
 
 /**
  * Normaliza os campos de moderação de uma linha: decodifica JSON, define a
@@ -257,6 +357,7 @@ function prepararModeracaoLinha(array $linha, string $tipo): array
     $status = $linha['mod_status'] ?: (
         $linha['avaliacao_adm'] === 'Aprovado' ? 'APROVADO' : ($linha['avaliacao_adm'] === 'Reprovado' ? 'REPROVADO_ADM' : 'AGUARDANDO_IA')
     );
+    // Mesma regra de sqlFiltroModeracao(): ao mudar uma, mude a outra
     $linha['mod_status'] = $status;
     $linha['ia_categorias'] = json_decode((string) ($linha['ia_categorias'] ?? ''), true) ?: [];
     $linha['ia_violacoes'] = json_decode((string) ($linha['ia_violacoes'] ?? ''), true) ?: [];
@@ -288,8 +389,13 @@ function prepararModeracaoLinha(array $linha, string $tipo): array
    POSTS DO FÓRUM
    ========================================================================= */
 
-function listarPostsParaPainel(PDO $pdo): array
+/** @param int[] $ids @return array<int, array> id => post */
+function buscarPostsParaPainel(PDO $pdo, array $ids): array
 {
+    if (!$ids) {
+        return [];
+    }
+    $marcadores = implode(',', array_fill(0, count($ids), '?'));
     $stmt = $pdo->prepare("
         SELECT pf.id, pf.nome_usuario_post, pf.topic_post, pf.titulo_post, pf.desc_post,
                pf.created_at, pf.avaliacao_adm,
@@ -298,9 +404,9 @@ function listarPostsParaPainel(PDO $pdo): array
         FROM postagens_forum pf
         LEFT JOIN user u ON u.nomeDeUsuario = pf.nome_usuario_post
         " . sqlJoinsModeracao('post', 'pf.id') . "
-        ORDER BY " . SQL_ORDEM_MODERACAO . ", pf.created_at DESC
+        WHERE pf.id IN ({$marcadores})
     ");
-    $stmt->execute();
+    $stmt->execute($ids);
 
     $posts = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $linha) {
@@ -316,7 +422,7 @@ function listarPostsParaPainel(PDO $pdo): array
     }
     unset($post);
 
-    return array_values($posts);
+    return $posts;
 }
 
 /* =========================================================================
@@ -324,13 +430,19 @@ function listarPostsParaPainel(PDO $pdo): array
    ========================================================================= */
 
 /**
- * Lista de artigos com resumo do quiz, autor e moderação — uma única consulta.
+ * Artigos com resumo do quiz, autor e moderação — uma única consulta.
+ * @param int[] $ids
+ * @return array<int, array> id => artigo
  */
-function listarArtigosParaPainel(PDO $pdo): array
+function buscarArtigosParaPainel(PDO $pdo, array $ids): array
 {
+    if (!$ids) {
+        return [];
+    }
+    $marcadores = implode(',', array_fill(0, count($ids), '?'));
     $stmt = $pdo->prepare("
         SELECT a.id, a.id_topic, a.titulo, a.conteudo, a.formato, a.avaliacao_adm, a.created_at,
-               COALESCE(md.total_imagens, 0) AS total_imagens, COALESCE(md.total_videos, 0) AS total_videos,
+               COALESCE(mid.total_imagens, 0) AS total_imagens, COALESCE(mid.total_videos, 0) AS total_videos,
                tc.nameTopic AS nome_topico,
                tc.imgCard   AS img_topico,
                au.nomeDeUsuario AS autor_usuario, au.fotoPerfil AS autor_foto,
@@ -342,21 +454,24 @@ function listarArtigosParaPainel(PDO $pdo): array
         " . SQL_JOIN_AUTOR_ARTIGO . "
         LEFT JOIN (
             SELECT id_artigo, COUNT(*) AS total_perguntas, SUM(xp_recompensa) AS xp_total
-            FROM quiz_pergunta GROUP BY id_artigo
+            FROM quiz_pergunta WHERE id_artigo IN ({$marcadores}) GROUP BY id_artigo
         ) q ON q.id_artigo = a.id
         LEFT JOIN (
             SELECT id_artigo, SUM(tipo = 'imagem') AS total_imagens, SUM(tipo = 'video') AS total_videos
-            FROM artigo_midia GROUP BY id_artigo
-        ) md ON md.id_artigo = a.id
+            FROM artigo_midia WHERE id_artigo IN ({$marcadores}) GROUP BY id_artigo
+        ) mid ON mid.id_artigo = a.id
         " . sqlJoinsModeracao('artigo', 'a.id') . "
-        ORDER BY " . SQL_ORDEM_MODERACAO . ", a.id DESC
+        WHERE a.id IN ({$marcadores})
     ");
-    $stmt->execute();
-    return array_map(static function ($l) {
+    $stmt->execute(array_merge($ids, $ids, $ids));
+
+    $artigos = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $l) {
         // Prévia do card: sempre texto puro (o HTML do artigo nunca vai cru para o painel)
         $l['conteudo_texto'] = artigoTextoPlano((string) $l['conteudo'], (string) $l['formato']);
-        return prepararModeracaoLinha($l, 'artigo');
-    }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $artigos[(int) $l['id']] = prepararModeracaoLinha($l, 'artigo');
+    }
+    return $artigos;
 }
 
 /**

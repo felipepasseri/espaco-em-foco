@@ -5,8 +5,9 @@
  * GET  ?usuario=<nome de usuário>   catálogo ativo com desbloqueios e datas. O PROGRESSO (valores das
  *                                    métricas) só é enviado quando o perfil é do próprio usuário.
  *                                    Sem "usuario" = o próprio usuário logado.
- * GET  ?pendentes=1                  desbloqueios ainda não notificados do usuário logado.
- * POST {"acao":"marcar","ids":[..]}  marca notificações como vistas (só as do próprio usuário).
+ * GET  ?pendentes=1                  avisos ainda não vistos do usuário logado: conquistas e missões.
+ * POST {"acao":"marcar","ids":[..],"missoes":[..],"bonus":[..]}
+ *                                    marca avisos como vistos (só os do próprio usuário).
  *
  * Nunca devolve e-mails; ícones vêm da biblioteca fixa do servidor.
  */
@@ -27,6 +28,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../conquistas/servico.php';
+require_once __DIR__ . '/../missoes/servico.php';
 
 $email = $_SESSION['user'];
 
@@ -42,10 +44,21 @@ try {
             $responder(415, ['success' => false, 'error' => 'Formato inválido.']);
         }
         $dados = json_decode(file_get_contents('php://input'), true);
-        if (!is_array($dados) || ($dados['acao'] ?? '') !== 'marcar' || !is_array($dados['ids'] ?? null) || count($dados['ids']) > 100) {
+        if (!is_array($dados) || ($dados['acao'] ?? '') !== 'marcar') {
             $responder(400, ['success' => false, 'error' => 'Dados inválidos.']);
         }
-        $responder(200, ['success' => true, 'marcadas' => $repo->marcarNotificadas($email, $dados['ids'])]);
+        $listas = [];
+        foreach (['ids', 'missoes', 'bonus'] as $campo) {
+            $listas[$campo] = $dados[$campo] ?? [];
+            if (!is_array($listas[$campo]) || count($listas[$campo]) > 100) {
+                $responder(400, ['success' => false, 'error' => 'Dados inválidos.']);
+            }
+        }
+        $marcadas = $listas['ids'] ? $repo->marcarNotificadas($email, $listas['ids']) : 0;
+        if ($listas['missoes'] || $listas['bonus']) {
+            $marcadas += ServicoMissoes::com($pdo)->marcarAvisos($email, $listas['missoes'], $listas['bonus']);
+        }
+        $responder(200, ['success' => true, 'marcadas' => $marcadas]);
     }
 
     if ($metodo !== 'GET') {
@@ -57,7 +70,13 @@ try {
             static fn($c) => $servico->formatar($c, ['data' => $c['data_desbloqueio'], 'retroativa' => $c['retroativa']], null),
             $repo->pendentesDeNotificacao($email, 50)
         );
-        $responder(200, ['success' => true, 'pendentes' => $pendentes]);
+        $missoes = null;
+        try {
+            $missoes = ServicoMissoes::com($pdo)->avisosPendentes($email);
+        } catch (Throwable $e) {
+            error_log('[api-conquistas] missões: ' . $e->getMessage());
+        }
+        $responder(200, ['success' => true, 'pendentes' => $pendentes, 'missoes' => $missoes]);
     }
 
     // Catálogo de um perfil

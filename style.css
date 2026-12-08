@@ -9,6 +9,7 @@
 @import url(css/footer.css);
 @import url(login/login.css);
 @import url(login/mudarsenha.css);
+@import url(css/senha-forca.css);
 @import url(userScreen/home-user.css);
 @import url(css/profile.css);
 @import url(css/community.css);
@@ -18,4 +19,5 @@
 @import url(css/selo-admin.css);
 @import url(css/minhas-publicacoes.css);
 @import url(css/conquistas.css);
+@import url(css/missoes.css);
 @import url(css/legal.css);

@@ -62,6 +62,7 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success && data.counts) {
+                        window.ConquistasNotificacao?.mostrarResultado(data); // missões concluídas por esta ação
                         document.getElementById('count-likes').innerText = data.counts.likes_post;
                         document.getElementById('count-deslikes').innerText = data.counts.deslikes_post;
                         document.getElementById('count-reposts').innerText = data.counts.reposts;
@@ -185,7 +186,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
+                    window.ConquistasNotificacao?.mostrarResultado(data); // missões e conquistas desta ação
                     textarea.value = '';
                     // Recarrega os comentários
                     commentsOffset = 0;
@@ -258,7 +259,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    window.ConquistasNotificacao?.mostrar(data.conquistas_novas); // conquistas desbloqueadas por esta ação
+                    window.ConquistasNotificacao?.mostrarResultado(data); // missões e conquistas desta ação
                     input.value = '';
                     loadReplies(parentId, null);
                 }
@@ -333,9 +334,7 @@
             const hcFollowBtn = document.getElementById('hc-follow-btn');
             hcFollowBtn.style.display = 'none';
 
-            const rect = trigger.getBoundingClientRect();
-            hoverCard.style.top = `${rect.bottom + 5}px`;
-            hoverCard.style.left = `${rect.left}px`;
+            SeloAdmin.posicionarHoverCard(hoverCard, trigger);
             hoverCard.classList.remove('hidden');
         }
     });

@@ -69,6 +69,10 @@ RedirectMatch 403 (?i)/vendor/
 </IfModule>
 
 <IfModule mod_headers.c>
+    # CSS e JS: o navegador confere se mudaram antes de usar a cópia guardada (evita tela quebrada após atualizar o site)
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
     <FilesMatch "\.(json)$">
         Header set Access-Control-Allow-Origin "*"
         Header set Access-Control-Allow-Methods "GET, POST, OPTIONS"

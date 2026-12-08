@@ -8,8 +8,8 @@
  *   Nível 1 → 0      Nível 2 → 1.500    Nível 3 → 6.000    Nível 5 → 24.000
  *   Nível 10 → 121.500    Nível 15 → 294.000    Nível 20 → 541.500
  *
- * Um artigo dá em média ~1.300 XP (3 perguntas: fácil 200, médio 500, difícil 720),
- * então o nível 2 pede ~2 artigos, o 5 ~19 e o 10 ~95. A curva anterior (500 × 1,2ⁿ,
+ * Um artigo dá em média ~630 XP (3 perguntas: fácil 100, médio 250, difícil 360) e as missões
+ * de um dia, mais ou menos o mesmo. Só com artigos, o nível 2 pede ~3, o 5 ~38 e o 10 ~190. A curva anterior (500 × 1,2ⁿ,
  * exponencial) dava o nível 3 com um único artigo.
  * Se mudar a fórmula, recalcule `userlevel` de todos (ver migracao-progressao-xp-2026-12-04.sql).
  */

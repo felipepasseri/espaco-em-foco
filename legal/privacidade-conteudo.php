@@ -6,7 +6,7 @@
  */
 require_once __DIR__ . '/../caminhos.php';
 ?>
-    <p><strong>Última atualização:</strong> 03/12/2026</p>
+    <p><strong>Última atualização:</strong> 07/12/2026</p>
 
     <p>Esta Política explica quais dados pessoais o <strong>Espaço em Foco</strong> (espacoemfoco.online) coleta, para que eles são usados, com quem são compartilhados e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).</p>
 
@@ -29,8 +29,8 @@ require_once __DIR__ . '/../caminhos.php';
       <li>registros dos e-mails que enviamos a você (tipo de e-mail, data e se o envio deu certo).</li>
     </ul>
 
-    <h2>3. Entrar com Google ou Microsoft</h2>
-    <p>Se você escolher entrar com uma conta Google ou Microsoft, recebemos desse serviço apenas o seu <strong>nome</strong>, o seu <strong>e-mail</strong> e um <strong>identificador da conta</strong>, que serve para reconhecer você nas próximas vezes. <strong>Nunca recebemos a sua senha</strong> do Google ou da Microsoft, e não acessamos seus e-mails, arquivos, contatos ou qualquer outro dado dessas contas.</p>
+    <h2>3. Entrar com Google</h2>
+    <p>Se você escolher entrar com uma conta Google, recebemos desse serviço apenas o seu <strong>nome</strong>, o seu <strong>e-mail</strong> e um <strong>identificador da conta</strong>, que serve para reconhecer você nas próximas vezes. <strong>Nunca recebemos a sua senha</strong> do Google, e não acessamos seus e-mails, arquivos, contatos ou qualquer outro dado dessa conta.</p>
     <p>Se já existir uma conta no Espaço em Foco com o mesmo e-mail, e o serviço confirmar que esse e-mail é seu, as duas formas de entrar passam a levar à mesma conta.</p>
 
     <h2>4. Para que usamos os dados</h2>
@@ -53,14 +53,14 @@ require_once __DIR__ . '/../caminhos.php';
       <li><strong>Hospedagem:</strong> o servidor onde o site e o banco de dados ficam guardados;</li>
       <li><strong>Envio de e-mail:</strong> o serviço que entrega os e-mails de confirmação e de recuperação de senha;</li>
       <li><strong>Moderação automática:</strong> o texto e as imagens de posts e artigos são enviados a um serviço de inteligência artificial (atualmente, a API de moderação da OpenAI) que ajuda a identificar conteúdo impróprio antes da revisão da equipe;</li>
-      <li><strong>Google e Microsoft:</strong> somente se você escolher entrar com uma dessas contas. Para o botão do Google funcionar, a tela de login carrega um script do próprio Google, que recebe o endereço IP do seu navegador mesmo que você não use o botão;</li>
+      <li><strong>Google:</strong> somente se você escolher entrar com uma conta Google. Para o botão do Google funcionar, a tela de login carrega um script do próprio Google, que recebe o endereço IP do seu navegador mesmo que você não use o botão;</li>
       <li><strong>Google Fonts:</strong> as fontes do site são carregadas dos servidores do Google, que recebem o endereço IP do seu navegador ao carregar as páginas;</li>
       <li><strong>Autoridades:</strong> quando houver obrigação legal ou ordem judicial.</li>
     </ul>
     <p>Alguns desses serviços podem armazenar dados fora do Brasil. Nesses casos, os dados são tratados conforme as regras de transferência internacional da LGPD.</p>
 
     <h2>7. Cookies</h2>
-    <p>Usamos apenas um cookie de sessão, necessário para manter você conectado enquanto navega. Não usamos cookies de publicidade nem ferramentas de rastreamento ou de estatísticas de visitas. Se você entrar com Google ou Microsoft, a janela de login desses serviços usa os cookies deles, conforme as políticas de privacidade de cada um.</p>
+    <p>Usamos apenas um cookie de sessão, necessário para manter você conectado enquanto navega. Não usamos cookies de publicidade nem ferramentas de rastreamento ou de estatísticas de visitas. Se você entrar com Google, a janela de login usa os cookies do próprio Google, conforme a política de privacidade dele.</p>
 
     <h2>8. Por quanto tempo guardamos</h2>
     <p>Guardamos os dados enquanto a sua conta existir ou enquanto forem necessários para as finalidades desta Política, como a análise de denúncias e o cumprimento de obrigações legais. Os links de confirmação de e-mail valem por tempo limitado.</p>

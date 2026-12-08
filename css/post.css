@@ -286,6 +286,12 @@
     font-size: 13px;
 }
 
+/* Palavras e links compridos quebram a linha em vez de alargar a página */
+.post-article,
+.comment-text {
+    overflow-wrap: anywhere;
+}
+
 /* Comentários */
 .comments-container {
     display: flex;
@@ -401,6 +407,7 @@
 
 .reply-input {
     flex: 1;
+    min-width: 0;
     padding: 8px 12px;
     background: #17113a;
     border: 1px solid #2a2254;

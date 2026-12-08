@@ -18,6 +18,7 @@ require_once __DIR__ . '/../userScreen/user-functions.php';
 require_once __DIR__ . '/adm-consultas.php';
 require_once __DIR__ . '/adm-icones.php';
 require_once __DIR__ . '/adm-moderacao-view.php';
+require_once __DIR__ . '/adm-cards.php';
 require_once __DIR__ . '/../moderacao/config.php';
 require_once __DIR__ . '/../moderacao/metricas.php';
 require_once __DIR__ . '/../moderacao/prompt-sistema.php';
@@ -53,8 +54,7 @@ try {
 
 // 3. Listagens (consultas em lote, sem N+1 — ver adm-consultas.php)
 $denuncias = listarDenunciasParaPainel($pdo);
-$posts = listarPostsParaPainel($pdo);
-$artigos = listarArtigosParaPainel($pdo);
+// Posts e artigos: ver admListaModeracao() (adm-cards.php); o painel só carrega o filtro "Todos"
 
 // Pré-moderação por IA: métricas (30 dias) e situação da configuração (sem expor a chave)
 $metricasIa = metricasModeracao($pdo, 30);
@@ -86,20 +86,6 @@ $topicos = $stmtTop->fetchAll(PDO::FETCH_ASSOC);
 /* ---------------------------------------------------------------------
    Helpers de apresentação (somente formatação, sem regra de negócio)
 --------------------------------------------------------------------- */
-function admEsc($valor): string
-{
-    return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
-}
-
-function admData(?string $data, string $formato = 'd/m/Y \à\s H:i'): ?string
-{
-    if (empty($data) || strpos($data, '0000-00-00') === 0) {
-        return null;
-    }
-    $ts = strtotime($data);
-    return $ts ? date($formato, $ts) : null;
-}
-
 function admClasseStatus(string $status): string
 {
     if ($status === 'Aprovado') return 'status-aprovado';
@@ -116,29 +102,6 @@ function admRotuloStatus(string $status, string $contexto = 'conteudo'): string
     }
     return $mapa[$status] ?? 'Em Análise';
 }
-
-/**
- * Miniaturas das imagens de um post (máx. $max visíveis + contador).
- * $sinalizadas: índices das imagens apontadas pela IA (destacadas).
- */
-function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): string
-{
-    if (empty($imagens)) {
-        return '';
-    }
-    $total = count($imagens);
-    $html = '<div class="adm-galeria" data-qtd="' . min($total, $max) . '">';
-    foreach (array_slice($imagens, 0, $max) as $i => $img) {
-        $restantes = ($i === $max - 1 && $total > $max) ? $total - $max : 0;
-        $marcada = isset($sinalizadas[$i]);
-        $html .= '<figure class="adm-galeria-item' . ($marcada ? ' is-sinalizada' : '') . '"' . ($marcada ? ' title="Imagem sinalizada pela IA"' : '') . '>'
-            . '<img src="' . admEsc(urlImagemAdm($img)) . '" alt="Imagem anexada ' . ($i + 1) . '" loading="lazy" />'
-            . ($marcada ? '<span class="adm-galeria-flag">' . admIcone('alerta') . ' IA</span>' : '')
-            . ($restantes > 0 ? '<span class="adm-galeria-mais">+' . $restantes . '</span>' : '')
-            . '</figure>';
-    }
-    return $html . '</div>';
-}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -148,10 +111,11 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel Administrativo - Espaço em Foco</title>
-    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
-    <link rel="stylesheet" href="<?= URL_BASE ?>/admScreen/styleadm.css" />
-    <script src="<?= URL_BASE ?>/scripts/home-adm.js" defer></script>
-    <script src="<?= URL_BASE ?>/scripts/conquistas-admin.js" defer></script>
+    <link rel="stylesheet" href="<?= urlEstatico('style.css') ?>" />
+    <link rel="stylesheet" href="<?= urlEstatico('admScreen/styleadm.css') ?>" />
+    <script src="<?= urlEstatico('scripts/home-adm.js') ?>" defer></script>
+    <script src="<?= urlEstatico('scripts/conquistas-admin.js') ?>" defer></script>
+    <script src="<?= urlEstatico('scripts/missoes-admin.js') ?>" defer></script>
 </head>
 
 <body>
@@ -295,6 +259,9 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
             <button class="adm-tab-btn" data-tab="tab-conquistas">
                 <?= admIcone('trofeu') ?> Conquistas
                 <span class="tab-badge tab-badge-neutral" title="Conquistas ativas"><?= (int) $totalConquistasAtivas ?></span>
+            </button>
+            <button class="adm-tab-btn" data-tab="tab-missoes">
+                <?= admIcone('foguete') ?> Missões
             </button>
         </nav>
 
@@ -544,76 +511,10 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                     <h2 class="adm-section-title">Moderação de Posts do Fórum</h2>
                     <p class="adm-section-subtitle">A IA faz a pré-moderação; nenhum post é publicado sem a aprovação de um administrador.</p>
                 </div>
-                <?= admPillsModeracao('posts', $posts) ?>
+                <?= admPillsModeracao('post', contarFiltrosModeracao($pdo, 'post')) ?>
             </div>
 
-            <?php if (empty($posts)): ?>
-                <div class="adm-empty-state glass-card">
-                    <span class="empty-icon"><?= admIcone('documento') ?></span>
-                    <h3>Nenhum post no fórum</h3>
-                    <p>Nenhuma solicitação de publicação de post encontrada.</p>
-                </div>
-            <?php else: ?>
-                <div class="adm-cards-grid">
-                    <?php foreach ($posts as $post): ?>
-                        <?php
-                            $nomeAutor = trim(($post['nome'] ?? '') . ' ' . ($post['sobrenome'] ?? ''));
-                            $imagensUrl = array_map('urlImagemAdm', $post['imagens']);
-                            $dataPost = admData($post['created_at']);
-                        ?>
-                        <article class="adm-item-card glass-card adm-post-card"
-                            data-status="<?= admEsc($post['mod_filtro']) ?>"<?= admModeracaoVisivelEmTodos($post) ? '' : ' hidden' ?>
-                            data-id="<?= (int) $post['id'] ?>"
-                            data-titulo="<?= admEsc($post['titulo_post']) ?>"
-                            data-autor="<?= admEsc($post['nome_usuario_post']) ?>"
-                            data-topico="<?= admEsc($post['topic_post']) ?>"
-                            data-data="<?= admEsc($dataPost ?? '') ?>"
-                            data-status-label="<?= admEsc(ADM_FILTROS_MODERACAO[$post['mod_filtro']] ?? '') ?>"
-                            data-publicado="<?= $post['mod_status'] === 'APROVADO' ? '1' : '0' ?>"
-                            data-imagens="<?= admEsc(json_encode($imagensUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>">
-                            <div class="adm-card-header">
-                                <div class="adm-ban-user-header">
-                                    <img src="<?= admEsc(urlImagemAdm($post['fotoPerfil'])) ?>" alt="" class="adm-mini-avatar" loading="lazy" />
-                                    <div class="adm-pessoa-info">
-                                        <strong class="adm-info-user">@<?= admEsc($post['nome_usuario_post']) ?></strong>
-                                        <?php if ($nomeAutor !== ''): ?>
-                                            <span class="adm-user-email"><?= admEsc($nomeAutor) ?></span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                                <?= admBadgeModeracao($post) ?>
-                            </div>
-
-                            <div class="adm-card-body">
-                                <div class="adm-meta-row">
-                                    <span class="adm-post-topic-tag"><?= admIcone('planeta') ?> <?= admEsc($post['topic_post']) ?></span>
-                                    <span class="adm-meta-line"><?= admIcone('calendario') ?> <?= $dataPost ?? 'Data não registrada' ?></span>
-                                </div>
-                                <h3 class="adm-post-title adm-texto-quebravel"><?= admEsc($post['titulo_post']) ?></h3>
-                                <div class="adm-rich-box"><div class="adm-rich-content adm-clamp adm-clamp-5 js-conteudo-post"><?= sanitizarHtmlPost($post['desc_post']) ?></div></div>
-                                <?php if (!empty($post['imagens'])): ?>
-                                    <?= admGaleria($post['imagens'], 3, $post['ia_imagens_sinalizadas']) ?>
-                                <?php else: ?>
-                                    <span class="adm-meta-line adm-meta-suave"><?= admIcone('imagem') ?> Sem imagens anexadas</span>
-                                <?php endif; ?>
-                                <div class="js-bloco-moderacao"><?= admBlocoModeracao($post) ?></div>
-                            </div>
-
-                            <div class="adm-card-footer">
-                                <button class="btn-adm-ghost btn-ver-conteudo-post" data-id="<?= (int) $post['id'] ?>">
-                                    <?= admIcone('olho') ?> Ver Completo
-                                </button>
-                                <?php if ($post['mod_status'] === 'APROVADO'): ?>
-                                    <a class="btn-adm-outline" href="<?= URL_BASE ?>/userScreen/post.php?id=<?= (int) $post['id'] ?>" target="_blank" rel="noopener">
-                                        <?= admIcone('externo') ?> Abrir publicação
-                                    </a>
-                                <?php endif; ?>
-                                <?= admAcoesModeracao($post, 'post', (int) $post['id'], $post['titulo_post']) ?>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+            <?= admListaModeracao($pdo, 'post') ?>
         </section>
 
         <!-- =======================================================
@@ -625,62 +526,10 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                     <h2 class="adm-section-title">Moderação de Artigos Interativos</h2>
                     <p class="adm-section-subtitle">A IA analisa título, conteúdo e quiz; nenhum artigo é publicado sem a aprovação de um administrador.</p>
                 </div>
-                <?= admPillsModeracao('artigos', $artigos) ?>
+                <?= admPillsModeracao('artigo', contarFiltrosModeracao($pdo, 'artigo')) ?>
             </div>
 
-            <?php if (empty($artigos)): ?>
-                <div class="adm-empty-state glass-card">
-                    <span class="empty-icon"><?= admIcone('livro') ?></span>
-                    <h3>Nenhum artigo encontrado</h3>
-                    <p>Não há solicitações de artigos no momento.</p>
-                </div>
-            <?php else: ?>
-                <div class="adm-cards-grid">
-                    <?php foreach ($artigos as $art): ?>
-                        <?php
-                            $nomeTopico = $art['nome_topico'] ?: 'Tópico #' . (int) $art['id_topic'];
-                            $totalPerguntas = (int) $art['total_perguntas'];
-                        ?>
-                        <article class="adm-item-card glass-card adm-art-card" data-status="<?= admEsc($art['mod_filtro']) ?>"<?= admModeracaoVisivelEmTodos($art) ? '' : ' hidden' ?>>
-                            <?php if (!empty($art['img_topico'])): ?>
-                                <div class="adm-art-capa" style="background-image: url('<?= admEsc(urlImagemAdm($art['img_topico'])) ?>');" role="img" aria-label="Imagem do tópico <?= admEsc($nomeTopico) ?>"></div>
-                            <?php endif; ?>
-
-                            <div class="adm-card-header">
-                                <span class="adm-post-topic-tag"><?= admIcone('livro') ?> <?= admEsc($nomeTopico) ?></span>
-                                <?= admBadgeModeracao($art) ?>
-                            </div>
-
-                            <div class="adm-card-body">
-                                <div class="adm-meta-row">
-                                    <span class="adm-meta-line"><?= admIcone('usuario') ?> <?= !empty($art['autor_usuario']) ? '@' . admEsc($art['autor_usuario']) : 'Autor não registrado' ?></span>
-                                    <span class="adm-meta-line"><?= admIcone('calendario') ?> <?= admData($art['created_at']) ?? 'Data não registrada' ?></span>
-                                </div>
-                                <h3 class="adm-post-title adm-texto-quebravel"><?= admEsc($art['titulo']) ?></h3>
-                                <div class="adm-post-preview"><p class="adm-texto-quebravel adm-clamp adm-clamp-4"><?= admEsc($art['conteudo_texto']) ?></p></div>
-                                <div class="adm-chips">
-                                    <span class="adm-chip"><?= admIcone('pergunta') ?> <?= $totalPerguntas ?> <?= $totalPerguntas === 1 ? 'pergunta' : 'perguntas' ?></span>
-                                    <span class="adm-chip"><?= admIcone('estrela') ?> <?= (int) $art['xp_total'] ?> XP no quiz</span>
-                                    <?php if ((int) $art['total_imagens'] > 0): ?>
-                                        <span class="adm-chip"><?= admIcone('imagem') ?> <?= (int) $art['total_imagens'] ?> <?= (int) $art['total_imagens'] === 1 ? 'imagem' : 'imagens' ?></span>
-                                    <?php endif; ?>
-                                    <?php if ((int) $art['total_videos'] > 0): ?>
-                                        <span class="adm-chip adm-chip-video"><?= admIcone('video') ?> <?= (int) $art['total_videos'] ?> <?= (int) $art['total_videos'] === 1 ? 'vídeo' : 'vídeos' ?> (assista antes de aprovar)</span>
-                                    <?php endif; ?>
-                                </div>
-                                <?= admBlocoModeracao($art) ?>
-                            </div>
-
-                            <div class="adm-card-footer">
-                                <button class="btn-adm-ghost btn-ver-conteudo-artigo" data-id="<?= (int) $art['id'] ?>">
-                                    <?= admIcone('olho') ?> Ver Detalhes
-                                </button>
-                                <?= admAcoesModeracao($art, 'artigo', (int) $art['id'], $art['titulo']) ?>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+            <?= admListaModeracao($pdo, 'artigo') ?>
         </section>
 
         <!-- =======================================================
@@ -850,6 +699,11 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                 <p class="adm-meta-suave">Carregando conquistas...</p>
             </div>
         </section>
+
+        <!-- =======================================================
+             ABA: MISSÕES
+        ======================================================= -->
+        <?php include __DIR__ . '/adm-missoes.php'; ?>
     </main>
 
     <!-- =======================================================
@@ -1215,7 +1069,7 @@ function admGaleria(array $imagens, int $max = 3, array $sinalizadas = []): stri
                             <option value="stars">Estrelas (Stars)</option>
                             <option value="galaxies">Galáxias (Galaxies)</option>
                             <option value="cosmology">Cosmologia (Cosmology)</option>
-                            <option value="other">Outros (Other)</option>
+                            <option value="others">Outros (Others)</option>
                         </select>
                     </div>
 
