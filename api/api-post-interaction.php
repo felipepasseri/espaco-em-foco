@@ -11,7 +11,7 @@ require_once __DIR__ . '/../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../conquistas/servico.php';
+require_once __DIR__ . '/../gamificacao/eventos.php';
 
 $email = $_SESSION['user'];
 $data = json_decode(file_get_contents('php://input'), true);
@@ -123,12 +123,17 @@ try {
             }
         }
 
+        // Missões de quem interagiu (descurtida não conta)
+        $gamificacao = $tipo === 'Deslike' ? [] : registrarEventoGamificacao($pdo, $email, 'PUBLICACAO_INTERAGIDA',
+            ['id_post' => (int) $postId, 'usuario' => (string) $myUsername]);
+
         // Retorna contagens atualizadas
         $stmtCounts = $pdo->prepare("SELECT likes_post, deslikes_post, reposts FROM postagens_forum WHERE id = :postId");
         $stmtCounts->execute(['postId' => $postId]);
         $counts = $stmtCounts->fetch(PDO::FETCH_ASSOC);
 
-        echo json_encode(['success' => true, 'toggled' => 'on', 'tipo' => $action, 'counts' => $counts]);
+        echo json_encode(['success' => true, 'toggled' => 'on', 'tipo' => $action, 'counts' => $counts,
+            'missoes' => $gamificacao['missoes'] ?? null, 'conquistas_novas' => $gamificacao['conquistas_novas'] ?? []]);
 
     } elseif ($action === 'like_comment') {
         if (!$commentId) {

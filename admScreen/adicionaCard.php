@@ -46,7 +46,7 @@ if ($userroles['codTypeRoles'] == 0) {
             <option value="stars">Stars</option>
             <option value="galaxies">Galáxias</option>
             <option value="cosmology">Cosmologia</option>
-            <option value="other">Other</option>
+            <option value="others">Other</option>
         </select>
 
         <input type="submit" value="Submit">

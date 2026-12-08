@@ -1,29 +1,19 @@
-const botaoSubmit = document.querySelector('.submit-password')
-const emptypassword = document.querySelector('.empty-password')
-const emptypassword2 = document.querySelector('.empty-password2')
-const emptypassword3 = document.querySelector('.empty-password3')
-const passwordSign = document.querySelector('#passwordSign')
-const password2Sign = document.querySelector('#password2Sign')
-
-const form = document.querySelector('form')
-
-form.addEventListener('submit', (event) => {
-    let enviar = true
-
-    if (passwordSign.value.trim() === "") {
-        emptypassword.style.display = 'block'
-        enviar = false
-    }
-    if (password2Sign.value.trim() === "") {
-        emptypassword2.style.display = 'block'
-        enviar = false
-    }
-    if (passwordSign.value.trim() != password2Sign.value.trim()){
-        emptypassword3.style.display = 'block'
-        enviar = false
-    }
-
-    if (!enviar) {
-        event.preventDefault()
-    }
+const vazia = document.querySelector('.empty-password')
+const vazia2 = document.querySelector('.empty-password2')
+const diferentes = document.querySelector('.empty-password3')
+const senha = document.querySelector('#passwordSign')
+const senha2 = document.querySelector('#password2Sign')
+
+document.querySelector('form').addEventListener('submit', (event) => {
+    const faltaSenha = senha.value.trim() === ''
+    const faltaSenha2 = senha2.value.trim() === ''
+    const naoCoincidem = !faltaSenha && !faltaSenha2 && senha.value !== senha2.value
+
+    vazia.style.display = faltaSenha ? 'block' : 'none'
+    vazia2.style.display = faltaSenha2 ? 'block' : 'none'
+    diferentes.style.display = naoCoincidem ? 'block' : 'none'
+
+    if (faltaSenha || faltaSenha2 || naoCoincidem) {
+        event.preventDefault()
+    }
 })

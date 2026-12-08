@@ -1,0 +1,3 @@
+# Módulo interno: nenhum arquivo desta pasta é acessível pela web.
+Order allow,deny
+Deny from all

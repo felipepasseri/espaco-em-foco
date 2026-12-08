@@ -9,6 +9,7 @@ if (!isset($_SESSION['user'])) {
 require_once __DIR__ . '/../../login/verify-user.php';
 verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../../config.php';
+require_once __DIR__ . '/../../login/senha-regras.php';
 
 /** Volta para o formulário com um código de erro (mensagem amigável exibida pela página). */
 function voltarComErro(string $codigo): void
@@ -51,6 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (mb_strlen($novoUsername, 'UTF-8') > NOME_USUARIO_MAX) {
         voltarComErro('username_longo');
+    }
+    // Nova senha é opcional: vazia mantém a atual
+    if (!is_string($novaSenha) || ($novaSenha !== '' && !senhaCumpreRegras($novaSenha))) {
+        voltarComErro('senha_fraca');
     }
 
     try {
@@ -97,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
 
         // Se ele digitou uma nova senha, criptografa e adiciona ao pacote
-        if (!empty($novaSenha)) {
+        if ($novaSenha !== '') {
             $sql .= ", senha = :senha";
             $params['senha'] = password_hash($novaSenha, PASSWORD_DEFAULT);
         }

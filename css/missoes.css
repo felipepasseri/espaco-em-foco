@@ -1,0 +1,267 @@
+/* =========================================================================
+   MISSÕES (home-user.php): painel "Missões Espaciais" e lista "Suas missões"
+   Conteúdo montado por scripts/missoes.js. Medalhas: conquistas/icones.php.
+   ========================================================================= */
+
+.ms-secao,
+.ms-painel-caixa {
+    --ms-borda: #2a2254;
+    --ms-texto: #c9c3ea;
+    --ms-suave: #a09bba;
+    --ms-gradiente: linear-gradient(90deg, #6236ff, #00e5ff);
+}
+
+.ms-icone { width: 1.1em; height: 1.1em; flex-shrink: 0; display: block; }
+
+/* Ícone + texto */
+.ms-prazo, .ms-bonus, .ms-xp, .ms-status, .ms-periodo-titulo { display: flex; align-items: center; gap: 7px; }
+
+/* ---------- Painel ---------- */
+.ms-painel-caixa {
+    position: relative;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(98, 54, 255, 0.4);
+    background:
+        radial-gradient(circle at 88% 0%, rgba(0, 229, 255, 0.10), transparent 45%),
+        radial-gradient(circle at 0% 100%, rgba(98, 54, 255, 0.22), transparent 55%),
+        rgba(11, 7, 34, 0.82);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.ms-painel-caixa .section-title { margin-bottom: 6px; }
+.ms-subtitulo { color: var(--ms-suave); font-size: 0.9rem; line-height: 1.4; margin-bottom: 20px; }
+
+.ms-painel {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 18px 24px;
+    align-items: center;
+}
+.ms-painel > .ms-estado { grid-column: 1 / -1; }
+
+.ms-geral { text-align: center; }
+.ms-anel { position: relative; width: 132px; height: 132px; margin: 0 auto; }
+.ms-anel-svg { width: 100%; height: 100%; display: block; }
+.ms-anel-svg path { fill: none; stroke-width: 9; }
+.ms-anel-fundo { stroke: rgba(255, 255, 255, 0.08); }
+.ms-anel-valor { stroke: #00e5ff; stroke-linecap: round; transition: stroke-dasharray 0.9s ease; filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.45)); }
+.ms-anel-texto { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.ms-anel-texto strong { font-size: 1.7rem; font-weight: 700; color: #fff; }
+.ms-anel-texto span { font-size: 0.78rem; color: var(--ms-suave); }
+.ms-geral-rotulo { margin-top: 10px; font-size: 0.82rem; font-weight: 500; color: var(--ms-texto); }
+
+.ms-periodos { display: grid; gap: 12px; min-width: 0; }
+.ms-periodo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(23, 17, 58, 0.75);
+    border: 1px solid var(--ms-borda);
+}
+.ms-periodo-completo { border-color: rgba(255, 174, 0, 0.5); }
+.ms-periodo-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ms-periodo-titulo { font-size: 0.95rem; color: #fff; }
+.ms-periodo-titulo span { font-weight: 600; }
+.ms-periodo-titulo .ms-icone { color: #00e5ff; }
+.ms-periodo-contagem { font-size: 1.05rem; font-weight: 700; color: #fff; }
+.ms-periodo-completo .ms-periodo-contagem { color: #FFAE00; }
+
+.ms-prazo { font-size: 0.82rem; line-height: 1.35; color: var(--ms-suave); }
+.ms-tempo { font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-bonus { font-size: 0.82rem; line-height: 1.35; color: #ffd479; }
+.ms-bonus span, .ms-prazo span { min-width: 0; }
+.ms-bonus-recebido { color: #34d399; }
+
+.ms-estatisticas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ms-estatistica {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 10px;
+    text-align: center;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+.ms-estatistica strong { font-size: 1.05rem; font-weight: 700; color: #fff; }
+.ms-estatistica span { font-size: 0.76rem; line-height: 1.25; color: var(--ms-suave); }
+.ms-estatistica-destaque { background: rgba(255, 174, 0, 0.10); }
+.ms-estatistica-destaque strong { color: #FFAE00; }
+
+/* ---------- Botões ---------- */
+.ms-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--background-secondary-color);
+    box-shadow: inset -2px -3px 2px #2D1979;
+    color: #fff;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.ms-botao span { font-weight: 500; }
+.ms-botao:hover { background: #5b34e6; transform: translateY(1px); }
+.ms-botao:focus-visible, .ms-aba:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
+.ms-botao-todas { grid-column: 1 / -1; justify-self: start; }
+
+/* ---------- Suas missões ---------- */
+.ms-secao { max-width: 1100px; margin: 40px auto; box-sizing: border-box; }
+#suas-missoes, #missoes { scroll-margin-top: 110px; }
+.ms-cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.ms-cabecalho .section-title { margin-bottom: 0; }
+
+.ms-abas {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 25px;
+    background: rgba(11, 7, 34, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ms-abas:empty { display: none; }
+.ms-aba {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 16px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background: transparent;
+    color: #a09bba;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.ms-aba span { font-weight: 600; }
+.ms-aba:hover { color: #fff; }
+.ms-aba.is-ativa { color: #00e5ff; background: rgba(85, 43, 226, 0.4); border-color: rgba(0, 229, 255, 0.4); }
+.ms-aba-contagem { min-width: 20px; padding: 3px 6px; box-sizing: border-box; border-radius: 99px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.72rem; line-height: 1.1; text-align: center; }
+
+.ms-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 16px; }
+
+/* Dificuldade: cor da medalha, da barra e do selo */
+.ms-dif-facil   { --cq-base: #10b981; --cq-destaque: #a7f3d0; --cq-brilho: rgba(52, 211, 153, 0.35); --ms-dif: #6ee7b7; }
+.ms-dif-medio   { --cq-base: #6236ff; --cq-destaque: #67e8f9; --cq-brilho: rgba(98, 54, 255, 0.45); --ms-dif: #a5b4fc; }
+.ms-dif-dificil { --cq-base: #e11d63; --cq-destaque: #fda4c4; --cq-brilho: rgba(244, 63, 124, 0.40); --ms-dif: #fb92b5; }
+
+.ms-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px;
+    border-radius: 16px;
+    background: rgba(11, 7, 34, 0.82);
+    border: 1px solid var(--ms-borda);
+    overflow-wrap: anywhere;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.ms-card:hover { border-color: var(--cq-base, #552be2); transform: translateY(-2px); }
+
+.ms-card-topo { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ms-card-icone {
+    display: flex;
+    flex-shrink: 0;
+    width: 50px;
+    height: 50px;
+    padding: 9px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid var(--cq-base);
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.10), rgba(11, 7, 34, 0.95) 70%);
+    box-shadow: 0 0 12px var(--cq-brilho);
+}
+.ms-card-titulos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ms-card-nome { font-size: 1rem; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-chip { padding: 4px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); color: var(--ms-suave); font-size: 0.72rem; line-height: 1.2; }
+.ms-chip-dif { color: var(--ms-dif); font-weight: 600; }
+.ms-xp { flex-shrink: 0; gap: 4px; color: #FFAE00; font-size: 0.9rem; white-space: nowrap; }
+.ms-xp span { font-weight: 700; }
+
+.ms-card-descricao { flex: 1; color: var(--ms-texto); font-size: 0.88rem; line-height: 1.45; }
+
+.ms-progresso { display: flex; flex-direction: column; gap: 8px; }
+.ms-progresso-linha { display: flex; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: var(--ms-suave); }
+.ms-progresso-linha strong { font-weight: 600; color: #fff; }
+
+.ms-barra { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ms-barra-fill { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--ms-gradiente); transition: width 0.8s ease; }
+.ms-periodo-completo .ms-barra-fill { background: linear-gradient(90deg, #ff8a00, #ffd479); }
+
+.ms-card-rodape { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 40px; }
+.ms-status { font-size: 0.82rem; line-height: 1.3; color: var(--ms-suave); }
+.ms-st-andamento .ms-status { color: #67e8f9; }
+
+/* Concluída */
+.ms-st-concluida.ms-card { border-color: rgba(52, 211, 153, 0.45); background: linear-gradient(160deg, rgba(16, 185, 129, 0.14), rgba(11, 7, 34, 0.85) 55%); }
+.ms-st-concluida .ms-barra-fill { background: linear-gradient(90deg, #10b981, #6ee7b7); }
+.ms-st-concluida .ms-status { color: #6ee7b7; }
+.ms-st-concluida .ms-status span { font-weight: 600; }
+.ms-recebida { font-size: 0.8rem; color: var(--ms-suave); }
+
+/* ---------- Histórico ---------- */
+.ms-historico { display: grid; gap: 10px; }
+.ms-hist {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(11, 7, 34, 0.75);
+    border: 1px solid var(--ms-borda);
+    overflow-wrap: anywhere;
+}
+.ms-hist-icone { width: 42px; height: 42px; padding: 7px; }
+.ms-hist-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ms-hist-descricao { color: var(--ms-texto); font-size: 0.82rem; line-height: 1.35; }
+.ms-hist-periodo { color: var(--ms-suave); font-size: 0.78rem; }
+.ms-hist-fim { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.ms-hist-xp { color: #FFAE00; font-size: 0.85rem; font-weight: 600; }
+.ms-hist.ms-st-expirada .ms-hist-icone { filter: grayscale(1); box-shadow: none; opacity: 0.6; }
+.ms-hist.ms-st-expirada .ms-card-nome { color: var(--ms-texto); }
+
+/* ---------- Estados ---------- */
+.ms-estado { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 32px 20px; border-radius: 16px; border: 1px dashed var(--ms-borda); text-align: center; color: var(--ms-suave); font-size: 0.9rem; line-height: 1.4; }
+.ms-esqueleto { min-height: 220px; background: linear-gradient(100deg, rgba(23, 17, 58, 0.5) 40%, rgba(60, 44, 130, 0.45) 50%, rgba(23, 17, 58, 0.5) 60%); background-size: 200% 100%; animation: ms-carregando 1.4s linear infinite; }
+@keyframes ms-carregando { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1140px) {
+    .dashboard-row-2, .ms-secao { margin-left: 20px; margin-right: 20px; }
+}
+@media (max-width: 600px) {
+    .dashboard-row-2, .ms-secao { margin-left: 16px; margin-right: 16px; }
+    .ms-painel-caixa { padding: 18px 16px; }
+    .ms-painel { grid-template-columns: minmax(0, 1fr); }
+    .ms-botao-todas { justify-self: stretch; }
+    .ms-abas { width: 100%; box-sizing: border-box; justify-content: center; }
+    .ms-aba { padding: 6px 11px; gap: 6px; }
+    .ms-hist { align-items: flex-start; flex-wrap: wrap; }
+    .ms-hist-fim { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+    .ms-estatistica strong { font-size: 0.95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ms-barra-fill, .ms-anel-valor, .ms-card, .ms-botao { transition: none; }
+    .ms-esqueleto { animation: none; }
+    .ms-card:hover, .ms-botao:hover { transform: none; }
+}

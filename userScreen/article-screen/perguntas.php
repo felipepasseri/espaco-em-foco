@@ -22,8 +22,8 @@ if ($id_artigo === 0) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiz - Espaço em Foco</title>
-    <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
-    <link rel="stylesheet" href="<?= URL_BASE ?>/css/perguntas.css" />
+    <link rel="stylesheet" href="<?= urlEstatico('style.css') ?>" />
+    <link rel="stylesheet" href="<?= urlEstatico('css/perguntas.css') ?>" />
 </head>
 <body class="quiz-body fade-in animate">
     
@@ -99,8 +99,8 @@ if ($id_artigo === 0) {
     <script>
         const id_artigo = <?= $id_artigo ?>;
     </script>
-    <script src="<?= URL_BASE ?>/scripts/perguntas.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
+    <script src="<?= urlEstatico('scripts/perguntas.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas-notificacao.js') ?>" defer></script>
 </body>
 </html>

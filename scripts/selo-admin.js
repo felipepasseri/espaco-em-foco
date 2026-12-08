@@ -36,6 +36,16 @@
         alvo.hidden = !ehAdmin(trigger && trigger.dataset ? trigger.dataset.admin : null);
     }
 
+    /** Põe o mini perfil logo abaixo do nome (ou acima, se não couber), sem sair da tela. */
+    function posicionarHoverCard(cartao, trigger) {
+        const r = trigger.getBoundingClientRect();
+        const folga = 12;
+        const esquerda = Math.min(r.left, document.documentElement.clientWidth - cartao.offsetWidth - folga);
+        const cabeEmbaixo = r.bottom + 5 + cartao.offsetHeight <= window.innerHeight - folga;
+        cartao.style.left = `${Math.max(folga, esquerda)}px`;
+        cartao.style.top = `${cabeEmbaixo ? r.bottom + 5 : Math.max(folga, r.top - 5 - cartao.offsetHeight)}px`;
+    }
+
     /**
      * Insere o selo ao lado do nome em todo gatilho de perfil (.hover-trigger) cujo
      * data-admin = 1 — inclusive listas e cards montados depois via fetch.
@@ -56,7 +66,13 @@
             selo.innerHTML = html('sm');
             const no = selo.firstChild;
             if (rotulo) rotulo.appendChild(no);
-            else gatilho.insertAdjacentElement('afterend', no);
+            else {
+                // Nome e selo numa linha só: soltos num contêiner em coluna, o selo cairia embaixo do nome
+                const linha = document.createElement('span');
+                linha.className = 'nome-selo-linha';
+                gatilho.replaceWith(linha);
+                linha.append(gatilho, no);
+            }
         });
     }
 
@@ -73,5 +89,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
     else iniciar();
 
-    window.SeloAdmin = { ehAdmin, html, seAdmin, atualizarHoverCard, decorar };
+    window.SeloAdmin = { ehAdmin, html, seAdmin, atualizarHoverCard, posicionarHoverCard, decorar };
 })();

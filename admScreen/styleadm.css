@@ -1364,6 +1364,7 @@
     color: #a09bba;
     display: block;
     margin-top: 3px;
+    line-height: 1.35;
 }
 
 .adm-modal-body {
@@ -2062,6 +2063,46 @@
 .cq-adm-modal [hidden],
 #tab-conquistas [hidden] { display: none !important; }
 .cq-adm-modal .adm-meta-suave { font-size: 12px; font-style: normal; }
+
+/* =========================================================================
+   MISSÕES (aba tab-missoes; reaproveita os componentes .cq-adm-*)
+   ========================================================================= */
+#tab-missoes [hidden] { display: none !important; }
+.ms-adm-abas { margin-bottom: 18px; }
+.ms-adm-nota { margin-bottom: 16px; }
+#tab-missoes .ms-chip-dif { color: var(--ms-dif); }
+.ms-adm-detalhes summary { cursor: pointer; color: #00e5ff; font-size: 0.85rem; padding: 4px 0; }
+.ms-adm-exemplos { display: grid; gap: 8px; margin-top: 8px; }
+.ms-adm-exemplos li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 0.85rem; line-height: 1.4; color: #c9c3e2; }
+.ms-adm-exemplos li > span { flex: 1; min-width: 180px; }
+.ms-adm-exemplos strong { color: #FFAE00; font-weight: 600; white-space: nowrap; }
+.ms-adm-exemplos em { width: 100%; color: #fecaca; font-size: 0.78rem; }
+.ms-adm-impossivel > span { opacity: 0.6; }
+.ms-adm-datas { font-size: 0.85rem; line-height: 1.4; color: #c9c3e2; }
+
+.ms-adm-periodo { padding: 18px; margin-bottom: 16px; border-radius: 16px; background: rgba(11, 7, 34, 0.75); border: 1px solid rgba(85, 43, 226, 0.25); }
+.ms-adm-atual { border-color: rgba(16, 185, 129, 0.5); }
+.ms-adm-periodo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ms-adm-periodo-topo h3 { color: #fff; font-size: 1rem; font-weight: 600; }
+.ms-adm-rolagem { overflow-x: auto; }
+.ms-adm-tabela { width: 100%; min-width: 760px; font-size: 0.85rem; color: #d9d4f5; }
+.ms-adm-tabela th, .ms-adm-tabela td { padding: 10px; text-align: left; line-height: 1.4; vertical-align: top; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.ms-adm-tabela th { color: #a09bba; font-size: 0.78rem; font-weight: 500; }
+.ms-adm-tabela tr:last-child td { border-bottom: none; }
+.ms-adm-tabela td:first-child { width: 36%; overflow-wrap: anywhere; }
+.ms-adm-tabela td strong { display: block; color: #fff; font-weight: 600; }
+.ms-adm-tabela td span { color: #a09bba; }
+
+.ms-adm-config { display: grid; gap: 16px; }
+.ms-adm-config-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; }
+.ms-adm-fieldset { min-width: 0; padding: 18px; border-radius: 16px; background: rgba(11, 7, 34, 0.75); border: 1px solid rgba(85, 43, 226, 0.25); }
+.ms-adm-fieldset legend { padding: 0 8px; color: #fff; font-weight: 600; }
+.ms-adm-linha { display: grid; gap: 12px; margin-bottom: 14px; }
+.ms-adm-linha .cq-adm-campo { justify-content: flex-end; min-width: 0; }
+.ms-adm-linha .adm-input { width: 100%; box-sizing: border-box; }
+.ms-adm-linha-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ms-adm-linha-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ms-adm-cab { margin: 6px 0 12px; color: #a09bba; font-size: 0.85rem; line-height: 1.4; }
 .cq-adm-check { font-size: 14px; }
 
 /* Corpo do artigo no modal de revisão (HTML reconstruído no servidor, com mídias) */
@@ -2079,3 +2120,17 @@
 .adm-artigo-corpo .artigo-midia video { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; border-radius: 10px; background: #05031a; }
 .adm-artigo-corpo .artigo-midia figcaption { font-size: 0.85rem; opacity: 0.75; margin-top: 6px; }
 .adm-chip-video { border-color: rgba(255, 196, 0, 0.5); }
+#ms-form .cq-adm-form-grade { row-gap: 16px; }
+#ms-form .adm-meta-suave, .ms-adm-config > .adm-meta-suave { display: block; font-size: 0.82rem; font-style: normal; line-height: 1.4; }
+#ms-form .adm-input { color-scheme: dark; }
+
+/* Oito abas em duas linhas iguais (sem uma aba sozinha esticada na segunda linha) */
+@media (min-width: 900px) {
+    .adm-tabs-nav { display: grid; grid-template-columns: repeat(4, 1fr); }
+}
+#tab-missoes .cq-adm-cartao-textos p { line-height: 1.35; }
+
+/* Posts e artigos: lista paginada por filtro */
+.adm-carregar-mais { display: block; margin: 20px auto 0; }
+.adm-carregar-mais[hidden] { display: none; }
+.adm-cards-grid > .adm-estado { grid-column: 1 / -1; }

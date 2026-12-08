@@ -8,7 +8,7 @@
  * todos (concessão retroativa) — assim as duas contagens nunca divergem.
  *
  * Só contam dados confiáveis, gravados pelo backend:
- *  - XP de `userpoints` (atualizado só pelo processa-quiz);
+ *  - XP de `userpoints` (atualizado só por concederXp(): quiz e missões);
  *  - quiz de `usuario_progresso` (respostas validadas no servidor);
  *  - posts/artigos/comentários/curtidas apenas de conteúdo APROVADO pela moderação;
  *  - autocurtida e seguir a si mesmo não contam; repetições contam uma vez (DISTINCT).
@@ -24,6 +24,7 @@ const CONQUISTAS_CATEGORIAS = [
     'comunidade' => 'Comunidade',
     'reconhecimento' => 'Reconhecimento',
     'xp' => 'Experiência',
+    'missoes' => 'Missões',
 ];
 
 /** E-mail do usuário externo comparado com tabelas do grupo general_ci. */
@@ -94,6 +95,39 @@ function conquistasMetricasDefinicoes(): array
 
         'seguindo' => ['Seguindo', ['pessoa', 'pessoas'], 'Pessoas diferentes que o usuário segue.',
             "(SELECT COUNT(DISTINCT f.emailFollowed) FROM userfollowers f WHERE f.emailFollower = u.email AND f.emailFollowed <> u.email)"],
+
+        // Missões (missoes/): só contam conclusões e bônus gravados pelo backend.
+        'missoes_concluidas' => ['Missões concluídas', ['missão', 'missões'], 'Total de missões concluídas: diárias, semanais e especiais.',
+            "(SELECT COUNT(*) FROM missoes_usuario mu WHERE mu.email_usuario = u.email AND mu.concluida = 1)"],
+
+        'missoes_diarias' => ['Missões diárias concluídas', ['missão diária', 'missões diárias'], 'Total de missões diárias concluídas.',
+            "(SELECT COUNT(*) FROM missoes_usuario mu JOIN missoes m ON m.id_missao = mu.id_missao AND m.tipo = 'diaria'
+              WHERE mu.email_usuario = u.email AND mu.concluida = 1)"],
+
+        'missoes_semanais' => ['Missões semanais concluídas', ['missão semanal', 'missões semanais'], 'Total de missões semanais concluídas.',
+            "(SELECT COUNT(*) FROM missoes_usuario mu JOIN missoes m ON m.id_missao = mu.id_missao AND m.tipo = 'semanal'
+              WHERE mu.email_usuario = u.email AND mu.concluida = 1)"],
+
+        'missoes_dias_completos' => ['Dias com todas as missões', ['dia completo', 'dias completos'], 'Dias em que todas as missões diárias foram concluídas.',
+            "(SELECT COUNT(*) FROM missoes_bonus mb JOIN missoes_periodos mp ON mp.id_periodo = mb.id_periodo AND mp.tipo_periodo = 'diaria'
+              WHERE mb.email_usuario = u.email)"],
+
+        'missoes_semanas_completas' => ['Semanas com todas as missões', ['semana completa', 'semanas completas'], 'Semanas em que todas as missões semanais foram concluídas.',
+            "(SELECT COUNT(*) FROM missoes_bonus mb JOIN missoes_periodos mp ON mp.id_periodo = mb.id_periodo AND mp.tipo_periodo = 'semanal'
+              WHERE mb.email_usuario = u.email)"],
+
+        // A sequência é gravada no próprio bônus, então o recorde é só o maior valor.
+        'missoes_sequencia_dias' => ['Sequência de dias completos', ['dia seguido', 'dias seguidos'], 'Maior sequência de dias seguidos com todas as missões diárias concluídas.',
+            "(SELECT COALESCE(MAX(mb.sequencia), 0) FROM missoes_bonus mb JOIN missoes_periodos mp ON mp.id_periodo = mb.id_periodo AND mp.tipo_periodo = 'diaria'
+              WHERE mb.email_usuario = u.email)"],
+
+        'missoes_sequencia_semanas' => ['Sequência de semanas completas', ['semana seguida', 'semanas seguidas'], 'Maior sequência de semanas seguidas com todas as missões semanais concluídas.',
+            "(SELECT COALESCE(MAX(mb.sequencia), 0) FROM missoes_bonus mb JOIN missoes_periodos mp ON mp.id_periodo = mb.id_periodo AND mp.tipo_periodo = 'semanal'
+              WHERE mb.email_usuario = u.email)"],
+
+        'missoes_xp' => ['XP obtido em missões', ['XP em missões', 'XP em missões'], 'XP recebido por missões e bônus.',
+            "((SELECT COALESCE(SUM(mu.xp_recebido), 0) FROM missoes_usuario mu WHERE mu.email_usuario = u.email)
+            + (SELECT COALESCE(SUM(mb.xp_recebido), 0) FROM missoes_bonus mb WHERE mb.email_usuario = u.email))"],
     ];
 }
 
@@ -128,6 +162,9 @@ const CONQUISTAS_VERBOS = [
     'quizzes_perfeitos' => 'Fazer', 'artigos_concluidos' => 'Concluir', 'posts_aprovados' => 'Ter aprovado(s)',
     'artigos_aprovados' => 'Ter aprovado(s)', 'comentarios' => 'Fazer', 'curtidas_recebidas' => 'Receber',
     'seguidores' => 'Conquistar', 'seguindo' => 'Seguir',
+    'missoes_concluidas' => 'Concluir', 'missoes_diarias' => 'Concluir', 'missoes_semanais' => 'Concluir',
+    'missoes_dias_completos' => 'Ter', 'missoes_semanas_completas' => 'Ter',
+    'missoes_sequencia_dias' => 'Completar', 'missoes_sequencia_semanas' => 'Completar', 'missoes_xp' => 'Receber',
 ];
 
 /** Texto do objetivo de uma conquista (camada: nome e XP da camada). */

@@ -12,7 +12,7 @@ verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../userScreen/user-functions.php'; // sqlEhAdmin()
-require_once __DIR__ . '/../conquistas/servico.php';
+require_once __DIR__ . '/../gamificacao/eventos.php';
 
 $email = $_SESSION['user'];
 $method = $_SERVER['REQUEST_METHOD'];
@@ -126,10 +126,11 @@ try {
         ]);
 
         $idComentario = $pdo->lastInsertId();
-        // Conquistas de comentários (só contam comentários em posts aprovados)
-        $conquistasNovas = ServicoConquistas::verificarSemFalhar($pdo, $email, ['comentarios']);
+        // Missões e conquistas (só contam comentários em posts aprovados)
+        $gamificacao = registrarEventoGamificacao($pdo, $email, 'COMENTARIO_PUBLICADO',
+            ['id_post' => (int) $postId, 'usuario' => (string) $myUsername, 'texto' => $comentario]);
 
-        echo json_encode(['success' => true, 'id' => $idComentario, 'conquistas_novas' => $conquistasNovas]);
+        echo json_encode(['success' => true, 'id' => $idComentario, 'missoes' => $gamificacao['missoes'], 'conquistas_novas' => $gamificacao['conquistas_novas']]);
     }
 
 } catch (PDOException $e) {

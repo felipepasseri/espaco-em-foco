@@ -141,5 +141,6 @@
 
 @media (max-width: 600px) {
     .form-grid { grid-template-columns: 1fr; }
+    .form-actions { flex-direction: column-reverse; align-items: stretch; text-align: center; }
     .avatar-upload { left: 50%; transform: translateX(-50%); }
 }

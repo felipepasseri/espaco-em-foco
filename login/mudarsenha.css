@@ -1,4 +1,110 @@
-.empty-email {
+/* Telas de redefinir senha (mudarsenha.php, 03 e 05), no mesmo visual do login */
+.senha-cartao {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 520px;
+    margin: 40px auto;
+    padding: clamp(28px, 7vw, 48px);
+    border-radius: 26px;
+    background: linear-gradient(to right, #2C213A, #372D93);
+}
+
+.senha-cartao h1 {
+    font-size: clamp(1.75rem, 7vw, 2.5rem);
+    line-height: 1.15;
+}
+
+.senha-texto {
+    color: rgba(255, 255, 255, 0.75);
+    line-height: 1.5;
+}
+
+.senha-cartao form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.senha-cartao input {
+    width: 100%;
+    height: 60px;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    background-color: rgba(151, 121, 210, .3);
+    color: #fff;
+    font-size: 1rem;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+}
+
+.senha-cartao input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.senha-cartao input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px #7E3FF2;
+}
+
+.senha-cartao .button {
+    width: 100%;
+    height: 60px;
+    margin-top: 8px;
+    background-color: #6833D0;
+    box-shadow: none;
+    font-size: 1.25rem;
+}
+
+.senha-cartao .button:hover {
+    transform: none;
+    background-color: #7E3FF2;
+}
+
+.senha-erro {
+    color: #ff6b8a;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+/* Aviso positivo (ex.: código reenviado) */
+.senha-aviso {
+    color: #00e5ff;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.senha-texto strong {
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+
+/* "Enviar outro código": botão com cara de link */
+.senha-cartao .senha-reenviar {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #FFAE00;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.senha-cartao .senha-reenviar:hover {
+    text-decoration: underline;
+}
+
+/* Avisos de validação: o script da página mostra quando preciso */
+.senha-cartao [class*="empty-"] {
     display: none;
-    color:red;
+}
+
+.senha-voltar {
+    align-self: center;
+    color: #FFAE00;
+    text-decoration: none;
+}
+
+.senha-voltar:hover {
+    text-decoration: underline;
 }

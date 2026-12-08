@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../login/verify-user.php';
 $userroles = verificarUsuario($_SESSION['user']);
 require_once __DIR__ . '/../../config.php';
 require_once '../user-functions.php';
+require_once __DIR__ . '/../../login/senha-regras.php';
 
 $pdo = getDB();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -34,6 +35,7 @@ try {
     <link rel="stylesheet" href="<?= URL_BASE ?>/userScreen/edit-profile/editar-perfil.css" />
     <script src="<?= URL_BASE ?>/scripts/index.js" type="module" defer></script>
     <script src="<?= URL_BASE ?>/userScreen/edit-profile/editar-perfil.js" defer></script>
+    <?= senhaForcaScript() ?>
 
 </head>
 
@@ -58,6 +60,8 @@ try {
                     <div class="alert-error">Informe um nome de usuário válido.</div>
                 <?php elseif (isset($_GET['erro']) && $_GET['erro'] == 'username_longo'): ?>
                     <div class="alert-error">O nome de usuário deve ter no máximo 30 caracteres.</div>
+                <?php elseif (isset($_GET['erro']) && $_GET['erro'] == 'senha_fraca'): ?>
+                    <div class="alert-error"><?= SENHA_REGRAS_ERRO ?></div>
                 <?php elseif (isset($_GET['erro']) && $_GET['erro'] == 'interno'): ?>
                     <div class="alert-error">Não foi possível salvar as alterações. Tente novamente.</div>
                 <?php endif; ?>
@@ -116,7 +120,8 @@ try {
 
                     <div class="input-group">
                         <label for="senha">Nova Senha <span class="optional">(Deixe em branco para manter)</span></label>
-                        <input type="password" id="senha" name="senha" placeholder="Digite apenas se quiser alterar">
+                        <input type="password" id="senha" name="senha" placeholder="Digite apenas se quiser alterar" autocomplete="new-password">
+                        <?= senhaForcaHtml('senha', true) ?>
                     </div>
                 </div>
 

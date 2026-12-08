@@ -22,7 +22,10 @@ return [
         'nome' => 'Cauã Costa de Camargo',
         'foto' => URL_BASE . '/img/caua-foto.png',
         'cargo' => null,
-        'biografia' => null,
+        'biografia' => "Natural de Piracicaba (SP), Cauã é desenvolvedor de sistemas, com formação técnica pela Etec. Durante sua formação, adquiriu conhecimentos em programação, desenvolvimento de sites, aplicativos, bancos de dados e tecnologias voltadas à criação de sistemas. Possui interesse especial nas áreas de programação e inteligência artificial, além de ter experiência com edição de vídeos, atividade à qual já se dedicou por um período.
+
+"
+            . "No projeto Espaço em Foco, contribuiu de forma geral para o desenvolvimento do trabalho, com destaque para a elaboração e organização da documentação. Seu objetivo é ingressar em uma faculdade na área de tecnologia, aprofundar seus conhecimentos e construir uma carreira voltada ao desenvolvimento de sistemas e à inteligência artificial.",
         'contribuicoes' => [],
         'tecnologias' => [],
         'links' => [],
@@ -72,20 +75,29 @@ return [
     [
         'id' => 'lucas',
         'nome' => 'Lucas Guidetti Gonzalez',
-        'foto' => URL_BASE . '/img/lucas-foto.png',
+        'foto' => URL_BASE . '/img/lucas-equipe.jpg',
         'cargo' => null,
-        'biografia' => null,
+        'biografia' => "Natural de Piracicaba (SP), Lucas é formado como técnico em desenvolvimento de sistemas pela Etec, onde construiu uma base de conhecimentos em programação, criação de sites e aplicativos, bancos de dados e outras tecnologias voltadas ao desenvolvimento de soluções digitais. Tem grande interesse pelas áreas de programação e inteligência artificial, além de possuir experiência com edição de vídeos, marketing e e-commerce, segmento no qual já atuou profissionalmente.
+
+"
+            . "No projeto Espaço em Foco, participou ativamente de todas as etapas, colaborando com diferentes áreas e contribuindo de maneira ampla para sua realização. Atualmente, busca ingressar em uma faculdade na área de tecnologia, com o propósito de expandir seus conhecimentos, desenvolver novas habilidades e consolidar uma carreira no setor de desenvolvimento de sistemas.",
         'contribuicoes' => [],
         'tecnologias' => [],
         'links' => [],
-        'usuario_plataforma' => null,
+        'usuario_plataforma' => 'Lucas Guidetti',
     ],
     [
         'id' => 'guilherme',
         'nome' => 'Guilherme Moura Gmeiner',
-        'foto' => URL_BASE . '/img/guilherme-foto.png',
+        'foto' => URL_BASE . '/img/guilherme-equipe.jpg',
         'cargo' => null,
-        'biografia' => null,
+        'biografia' => "Natural de Piracicaba (SP), Guilherme Gmeiner é desenvolvedor de sistemas, com formação técnica pela Etec, músico e criador de conteúdo. Na área de tecnologia, atua na criação de sites, aplicativos mobile e bancos de dados, além de desenvolver projetos práticos de eletrônica e automação com Arduino.
+
+"
+            . "Paralelamente à programação, dedica-se à música tocando teclado e dando aulas para iniciantes. Também usa a comunicação digital para valorizar a cultura local, administrando uma página nas redes sociais dedicada a divulgar restaurantes, passeios, eventos e serviços de Piracicaba.
+
+"
+            . "No Espaço em Foco, une tecnologia e educação ao colaborar no desenvolvimento da plataforma e do aplicativo interativo sobre o sistema solar. Seu objetivo é continuar conectando programação, criatividade e comunicação para criar projetos digitais que facilitem o aprendizado e aproximem pessoas.",
         'contribuicoes' => [],
         'tecnologias' => [],
         'links' => [],

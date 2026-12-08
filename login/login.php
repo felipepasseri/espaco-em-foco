@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../caminhos.php';
 require_once __DIR__ . '/../oauth/sessao.php';
+require_once __DIR__ . '/senha-regras.php';
 session_start();
 if (isset($_SESSION['user'])) {
   require_once 'verify-user.php';
@@ -31,6 +32,7 @@ if (isset($_SESSION['user'])) {
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <?php endif; ?>
   <script src="<?= URL_BASE ?>/login/login.js" defer></script>
+  <?= senhaForcaScript() ?>
   <script src="<?= URL_BASE ?>/scripts/reenviar-email.js" defer></script>
 </head>
 
@@ -78,6 +80,8 @@ if (isset($_SESSION['user'])) {
           <?php
           if (isset($_GET['errocad'])) {
             echo "<p style='color:red;'>Já existe um usuário com esse email!</p>";
+          } elseif (isset($_GET['errosenha'])) {
+            echo "<p role='alert' style='color:#ff6b8a;'>" . SENHA_REGRAS_ERRO . "</p>";
           }
           ?>
           <form method="POST" action="<?= URL_BASE ?>/login/cadastro02.php" id="form-signup">
@@ -115,10 +119,12 @@ if (isset($_SESSION['user'])) {
               type="password"
               id="passwordSign"
               name="passwordSign"
-              placeholder="Digite sua Senha" />
+              placeholder="Digite sua Senha"
+              autocomplete="new-password" />
             <p class="input-empty empty-password">
               Esse campo não pode estar vazio!
             </p>
+            <?= senhaForcaHtml('passwordSign') ?>
             <div class="terms">
               <input type="checkbox" id="terms" />
               <label>Eu aceito os <a id="terms-screen-link">Termos e condições</a></label>
@@ -132,23 +138,16 @@ if (isset($_SESSION['user'])) {
               </button>
               <div class="divider">
                 <hr />
-                <span> Ou se registre com </span>
+                <span> ou </span>
                 <hr />
               </div>
               <div class="social-buttons">
                 <button type="button" class="button social-btn google-btn" data-oauth="google">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
-                    alt="Google"
+                    alt=""
                     class="icon" />
-                  Google
-                </button>
-                <button type="button" class="button social-btn microsoft-btn" data-oauth="microsoft">
-                  <img
-                    src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
-                    alt="Microsoft"
-                    class="icon" />
-                  Microsoft
+                  Entrar com Google
                 </button>
               </div>
             </div>
@@ -164,6 +163,13 @@ if (isset($_SESSION['user'])) {
           <?php
           if (isset($_GET['erro'])) {
             echo "<p style='color:red;'>Email ou senha incorretos!</p>";
+          ?>
+            <script>
+              document.querySelector('.sign-up-section').classList.add('is-login');
+            </script>
+          <?php
+          } elseif (isset($_GET['senha_alterada'])) {
+            echo "<p role='status' style='color:#00e5ff; margin-bottom: 10px;'>Senha alterada! Entre com a sua nova senha.</p>";
           ?>
             <script>
               document.querySelector('.sign-up-section').classList.add('is-login');
@@ -220,23 +226,16 @@ if (isset($_SESSION['user'])) {
               </button>
               <div class="divider">
                 <hr />
-                <span> Ou faça login com </span>
+                <span> ou </span>
                 <hr />
               </div>
               <div class="social-buttons">
                 <button type="button" class="button social-btn google-btn" data-oauth="google">
                   <img
                     src="<?= URL_BASE ?>/login/loginImg/google-icon.png"
-                    alt="Google"
+                    alt=""
                     class="icon" />
-                  Google
-                </button>
-                <button type="button" class="button social-btn microsoft-btn" data-oauth="microsoft">
-                  <img
-                    src="<?= URL_BASE ?>/login/loginImg/microsoft-icon.png"
-                    alt="Microsoft"
-                    class="icon" />
-                  Microsoft
+                  Entrar com Google
                 </button>
               </div>
             </div>

@@ -1,61 +1,38 @@
-<?php
+<?php
+/** Confere o código de redefinição de senha. */
 require_once __DIR__ . '/../caminhos.php';
-    class Auth {
-
-        private $db;
-
-        public function __construct($conn) {
-            $this->db = $conn;
-        }
-
-        public function verificar($emailSubmit, $code) {
-
-            $sql = "SELECT codigo FROM userresetcode WHERE email = ?";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute([$emailSubmit]);
-
-            $dados = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$dados) {
-                return false;
-            }
-
-            if ($code === $dados['codigo']){
-                return true;
-            } else {
-                return false;
-            }
-        }
-    }
-
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: ' . URL_BASE . '/login/mudarsenha.php');
-        exit;
-    }
-    require_once '../config.php';
-    session_start();
-    $email = $_SESSION['email_reset'];
-    $code = trim($_POST['codeSign'] ?? '');
-
-    if ($code === '') {
-        header("Location: " . URL_BASE . "/login/mudarsenha.php"); // deu algum erro brutal e volta pro login
-        exit;
-    }
-
-    $conn = getDB();
-
-    $auth = new Auth($conn);
-    $user = $auth->verificar($email, $code);
-
-    
-    if ($user) { // Tudo certo, continuar para mudarsenha05.php
-        $_SESSION['permitido_reset05'] = true;
-        header("Location: " . URL_BASE . "/login/mudarsenha05.php");
-        exit;
-    }
-    else { // Código errado
-        $_SESSION['permitido_reset'] = true;
-        header("Location: " . URL_BASE . "/login/mudarsenha03.php?erro=1");
-        exit;
-    }
-?>
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/senha-redefinicao.php';
+session_start();
+
+$pedido = senhaPedido();
+if ($pedido === null) {
+    senhaIrPara('mudarsenha.php?erro=sessao');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    senhaIrPara('mudarsenha03.php');
+}
+
+$codigo = preg_replace('/\D/', '', senhaCampo('codeSign')); // aceita "1234 5678"
+if (strlen($codigo) !== 8) {
+    senhaIrPara('mudarsenha03.php?erro=codigo');
+}
+
+try {
+    $conta = senhaConferirCodigo(getDB(), $pedido['email'], $pedido['chave'], $codigo);
+} catch (Throwable $e) {
+    error_log('[senha] ' . $e->getMessage());
+    senhaIrPara('mudarsenha03.php?erro=interno');
+}
+if ($conta === null) {
+    senhaIrPara('mudarsenha03.php?erro=codigo');
+}
+
+session_regenerate_id(true);
+$_SESSION[SENHA_SESSAO] = [
+    'email' => $conta,
+    'chave' => $pedido['chave'],
+    'validado_ate' => time() + SENHA_TROCA_VALIDADE_MIN * 60,
+    'csrf' => bin2hex(random_bytes(32)),
+];
+senhaIrPara('mudarsenha05.php');

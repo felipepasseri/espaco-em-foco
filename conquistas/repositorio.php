@@ -23,7 +23,7 @@ final class RepositorioConquistas
     {
         $sql = 'SELECT ' . self::CAMPOS . ' FROM conquistas c LEFT JOIN camadas cam ON cam.id = c.id_camada'
             . ($somenteAtivas ? ' WHERE c.ativo = 1' : '')
-            . " ORDER BY FIELD(c.categoria, 'camadas', 'quiz', 'conteudo', 'comunidade', 'reconhecimento', 'xp'), c.tipo_objetivo,
+            . " ORDER BY FIELD(c.categoria, 'camadas', 'quiz', 'conteudo', 'comunidade', 'reconhecimento', 'xp', 'missoes'), c.tipo_objetivo,
                  COALESCE(cam.xp_necessario, c.valor_necessario), c.id_conquista";
         return array_map([self::class, 'normalizar'], $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC));
     }

@@ -30,9 +30,9 @@ try {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Criar Novo Artigo - Espaço em Foco</title>
   <meta name="description" content="Crie um novo artigo educativo para a comunidade Espaço em Foco" />
-  <link rel="stylesheet" href="<?= URL_BASE ?>/style.css" />
-  <link rel="stylesheet" href="<?= URL_BASE ?>/css/create-article.css" />
-  <script src="<?= URL_BASE ?>/scripts/create-article.js" defer></script>
+  <link rel="stylesheet" href="<?= urlEstatico('style.css') ?>" />
+  <link rel="stylesheet" href="<?= urlEstatico('css/create-article.css') ?>" />
+  <script src="<?= urlEstatico('scripts/create-article.js') ?>" defer></script>
 </head>
 
 <body>
@@ -160,8 +160,8 @@ try {
   </main>
 
   <?php include_once "../footer.php" ?>
-  <script src="<?= URL_BASE ?>/scripts/conquistas.js" defer></script>
-  <script src="<?= URL_BASE ?>/scripts/conquistas-notificacao.js" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas.js') ?>" defer></script>
+  <script src="<?= urlEstatico('scripts/conquistas-notificacao.js') ?>" defer></script>
 </body>
 
 </html>

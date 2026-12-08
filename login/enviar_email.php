@@ -42,20 +42,20 @@ final class ResultadoVerificacao
 }
 
 /**
- * Segundos que a conta ainda precisa aguardar para um novo envio (0 = liberado).
+ * Segundos que a conta ainda precisa aguardar para um novo envio do mesmo tipo (0 = liberado).
  * Usa o relógio do banco para evitar divergência entre PHP e MySQL.
  */
-function segundosAteProximoEnvioVerificacao(PDO $pdo, string $email): int
+function segundosAteProximoEnvio(PDO $pdo, string $email, string $tipo): int
 {
     $stmt = $pdo->prepare("
         SELECT COUNT(*) AS total,
                TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS desde_ultimo,
                TIMESTAMPDIFF(SECOND, MIN(created_at), NOW()) AS desde_primeiro
         FROM email_envios
-        WHERE destinatario = ? AND tipo = 'verificacao'
+        WHERE destinatario = ? AND tipo = ?
           AND created_at >= NOW() - INTERVAL 1 HOUR
     ");
-    $stmt->execute([$email]);
+    $stmt->execute([$email, $tipo]);
     $l = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $total = (int) ($l['total'] ?? 0);
@@ -95,7 +95,7 @@ function urlBaseAplicacao(): string
 function enviarEmailConfirmacao(PDO $pdo, string $emailDestino): ResultadoVerificacao
 {
     try {
-        $espera = segundosAteProximoEnvioVerificacao($pdo, $emailDestino);
+        $espera = segundosAteProximoEnvio($pdo, $emailDestino, 'verificacao');
         if ($espera > 0) {
             return new ResultadoVerificacao(ResultadoVerificacao::LIMITE, $espera, 'limite_envios');
         }

@@ -19,19 +19,6 @@ const ADM_FILTROS_MODERACAO = [
     'recusado_adm' => 'Recusados pela ADM',
 ];
 
-/**
- * Situações que NÃO aparecem em "Todos": conteúdos sinalizados pela IA ainda sem decisão
- * administrativa ficam só nas próprias categorias ("Suspeitos" e "Recusados pela IA").
- * Depois que um administrador decide, o status muda e o item passa a aparecer em "Todos".
- */
-const ADM_FILTROS_FORA_DE_TODOS = ['suspeito', 'recusado_ia'];
-
-/** O conteúdo aparece na categoria "Todos"? */
-function admModeracaoVisivelEmTodos(array $l): bool
-{
-    return !in_array($l['mod_filtro'] ?? '', ADM_FILTROS_FORA_DE_TODOS, true);
-}
-
 const ADM_ROTULOS_DECISAO_IA = ['REJECT' => 'Recusar', 'FLAG_FOR_REVIEW' => 'Suspeito — revisar', 'NO_VIOLATION_FOUND' => 'Sem violações'];
 const ADM_ROTULOS_NIVEL = ['NONE' => 'Nenhuma', 'LOW' => 'Baixa', 'MEDIUM' => 'Média', 'HIGH' => 'Alta', 'CRITICAL' => 'Crítica'];
 const ADM_ROTULOS_FONTE = ['TEXT' => 'Texto', 'IMAGE' => 'Imagem', 'TEXT_IMAGE_COMBINATION' => 'Texto + imagem', 'QUIZ' => 'Quiz'];
@@ -50,17 +37,18 @@ function admModData(?string $data): ?string
     return $ts ? date('d/m/Y \à\s H:i', $ts) : null;
 }
 
-/** Pílulas de filtro com contagem por situação de moderação. */
-function admPillsModeracao(string $grupo, array $itens): string
+/**
+ * Pílulas de filtro com a contagem de cada situação (ver contarFiltrosModeracao()).
+ * Cada clique busca a lista no servidor (listarModeracao.php); nada é escondido no navegador.
+ */
+function admPillsModeracao(string $tipo, array $contagem): string
 {
-    $contagem = array_count_values(array_column($itens, 'mod_filtro'));
-    $totalTodos = count(array_filter($itens, 'admModeracaoVisivelEmTodos'));
-    $html = '<div class="adm-filter-pills" data-filter-group="' . admModEsc($grupo) . '" data-excluir-todos="' . admModEsc(implode(',', ADM_FILTROS_FORA_DE_TODOS)) . '">'
-        . '<button class="filter-pill active" data-filter="all">Todos (' . $totalTodos . ')</button>';
-    foreach (ADM_FILTROS_MODERACAO as $chave => $rotulo) {
+    $html = '<div class="adm-filter-pills" data-moderacao="' . admModEsc($tipo) . '">';
+    foreach (ADM_SITUACOES_POR_FILTRO as $chave => $situacoes) {
+        $rotulo = ['todos' => 'Todos', 'pendentes' => 'Pendentes'][$chave] ?? ADM_FILTROS_MODERACAO[$chave];
         $n = $contagem[$chave] ?? 0;
-        $html .= '<button class="filter-pill' . ($n === 0 ? ' is-vazio' : '') . '" data-filter="' . $chave . '">'
-            . admModEsc($rotulo) . ' (' . $n . ')</button>';
+        $html .= '<button type="button" class="filter-pill' . ($chave === 'todos' ? ' active' : '') . ($n === 0 ? ' is-vazio' : '') . '" data-filtro="' . $chave . '">'
+            . admModEsc($rotulo) . ' (<span class="js-contagem">' . $n . '</span>)</button>';
     }
     return $html . '</div>';
 }

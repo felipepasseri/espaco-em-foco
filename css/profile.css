@@ -555,6 +555,6 @@
 
 @media (max-width: 425px) {
     .profile-stats-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
     }
 }

@@ -82,7 +82,7 @@ const modal = document.getElementById('follow-modal');
               <div class="user-list-info">
                 <img src="${foto}" alt="Perfil" class="user-list-avatar">
                 <div class="user-list-names">
-                  <div style="display: flex; align-items: center; gap: 6px;">
+                  <div class="user-list-linha">
                     <span class="user-list-username hover-trigger" 
                           data-admin="${SeloAdmin.ehAdmin(user.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
                           data-name="${user.nome} ${user.sobrenome}" data-level="${user.userlevel ?? user.userLevel ?? 1}"
@@ -153,7 +153,7 @@ const modal = document.getElementById('follow-modal');
               <div class="user-list-info">
                 <img src="${foto}" alt="Perfil" class="user-list-avatar" ${isMe ? 'style="border: 2px solid #FFAE00;"' : ''}>
                 <div class="user-list-names">
-                  <div style="display: flex; align-items: center; gap: 6px;">
+                  <div class="user-list-linha">
                     <span class="user-list-username hover-trigger" 
                           data-admin="${SeloAdmin.ehAdmin(user.is_admin) ? 1 : 0}" data-avatar="${foto}" data-user="${user.nomeDeUsuario}"
                           data-name="${user.nome} ${user.sobrenome}" data-level="${user.userlevel ?? user.userLevel ?? 1}"
@@ -162,8 +162,8 @@ const modal = document.getElementById('follow-modal');
                           data-username="${user.nomeDeUsuario}" data-isfollowing="${user.estou_seguindo}" data-isme="${isMe}">
                       ${displayName}
                     </span>
-                    <span style="font-size: 11px; color: #00e5ff; background: rgba(0, 229, 255, 0.1); padding: 2px 6px; border-radius: 4px;">Lv. ${user.userlevel ?? user.userLevel ?? 1}</span>
-                    <span style="font-size: 11px; color: #FFAE00; background: rgba(255, 174, 0, 0.1); padding: 2px 6px; border-radius: 4px;">${formatXP(user.userpoints ?? user.userPoints ?? 0)} XP</span>
+                    <span style="font-size: 11px; color: #00e5ff; background: rgba(0, 229, 255, 0.1); padding: 2px 6px; border-radius: 4px; white-space: nowrap;">Lv. ${user.userlevel ?? user.userLevel ?? 1}</span>
+                    <span style="font-size: 11px; color: #FFAE00; background: rgba(255, 174, 0, 0.1); padding: 2px 6px; border-radius: 4px; white-space: nowrap;">${formatXP(user.userpoints ?? user.userPoints ?? 0)} XP</span>
                   </div>
                   <span class="user-list-fullname">${user.nome} ${user.sobrenome}</span>
                 </div>
@@ -570,20 +570,18 @@ const modal = document.getElementById('follow-modal');
                 const userUsername = trigger.dataset.username;
 
                 if (isFollowing) {
-                    hcFollowBtn.className = 'btn-action btn-seguindo';
+                    hcFollowBtn.className = 'btn-action btn-seguindo hc-btn-fixed';
                     hcFollowBtn.innerText = 'Seguindo';
                     hcFollowBtn.setAttribute('onclick', `handleAction('unfollow', '${userUsername}', this, 'hover')`);
                 } else {
-                    hcFollowBtn.className = 'btn-action btn-seguir';
+                    hcFollowBtn.className = 'btn-action btn-seguir hc-btn-fixed';
                     hcFollowBtn.innerText = 'Seguir';
                     hcFollowBtn.setAttribute('onclick', `handleAction('follow', '${userUsername}', this, 'hover')`);
                 }
             }
 
             // Exibe o card flutuante
-            const rect = trigger.getBoundingClientRect();
-            hoverCard.style.top = `${rect.bottom + 5}px`; 
-            hoverCard.style.left = `${rect.left}px`;
+            SeloAdmin.posicionarHoverCard(hoverCard, trigger);
             hoverCard.classList.remove('hidden');
         }
     });

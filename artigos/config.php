@@ -18,7 +18,7 @@ const ARTIGO_PERGUNTA_TEXTO_MAX = 150;
 const ARTIGO_ALTERNATIVAS_MIN = 2;
 const ARTIGO_ALTERNATIVAS_MAX = 4;
 const ARTIGO_LACUNAS_MAX = 3;
-const ARTIGO_XP_POR_DIFICULDADE = ['facil' => 200, 'medio' => 500, 'dificil' => 720];
+const ARTIGO_XP_POR_DIFICULDADE = ['facil' => 100, 'medio' => 250, 'dificil' => 360];
 
 /** Mídias dentro do artigo. */
 const ARTIGO_IMAGENS_MAX = 10;

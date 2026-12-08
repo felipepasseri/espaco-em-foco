@@ -55,7 +55,13 @@ session_start();
 $emailSign = $_POST['emailSign'];
 $nameSign = $_POST['nameSign'];
 $lastNameSign = $_POST['lastNameSign'];
-$passwordSign = $_POST['passwordSign'];
+$passwordSign = $_POST['passwordSign'] ?? '';
+
+require_once __DIR__ . '/senha-regras.php';
+if (!is_string($passwordSign) || !senhaCumpreRegras($passwordSign)) {
+    header("Location: " . URL_BASE . "/login/login.php?errosenha=1");
+    exit;
+}
 
 $senha_cripto = password_hash($passwordSign, PASSWORD_BCRYPT);
 

@@ -1,0 +1,116 @@
+/* Requisitos e barra de força da senha (login/senha-regras.php) */
+.senha-forca {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.senha-forca[hidden] {
+    display: none;
+}
+
+.senha-forca-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.senha-forca-lista li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    transition: color 0.2s ease;
+}
+
+.senha-forca-lista svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.senha-forca-visto {
+    stroke-width: 2;
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
+    opacity: 0;
+    transition: stroke-dashoffset 0.25s ease, opacity 0.1s ease;
+}
+
+.senha-forca-lista .cumprida {
+    color: #4ade80;
+}
+
+.senha-forca-lista .cumprida .senha-forca-visto {
+    stroke-dashoffset: 0;
+    opacity: 1;
+}
+
+/* Tentou enviar sem cumprir tudo: destaca o que falta */
+.senha-forca.com-erro li:not(.cumprida) {
+    color: #ff6b8a;
+}
+
+.senha-forca-barra {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+}
+
+.senha-forca-barra span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--senha-cor, transparent);
+    transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.senha-forca-nivel {
+    font-size: 0.8rem;
+    color: var(--senha-cor, inherit);
+}
+
+.senha-forca[data-nivel="1"] { --senha-cor: #ff6b8a; }
+.senha-forca[data-nivel="2"] { --senha-cor: #FFAE00; }
+.senha-forca[data-nivel="3"] { --senha-cor: #00e5ff; }
+.senha-forca[data-nivel="4"] { --senha-cor: #4ade80; }
+
+.senha-forca[data-nivel="1"] .senha-forca-barra span { width: 25%; }
+.senha-forca[data-nivel="2"] .senha-forca-barra span { width: 50%; }
+.senha-forca[data-nivel="3"] .senha-forca-barra span { width: 75%; }
+.senha-forca[data-nivel="4"] .senha-forca-barra span { width: 100%; }
+
+/* Só para leitores de tela */
+.senha-forca-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Cadastro: compensa o espaço grande entre os campos daquele formulário */
+.sign-up-section .senha-forca {
+    margin: -16px 0 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .senha-forca * {
+        transition: none !important;
+    }
+}

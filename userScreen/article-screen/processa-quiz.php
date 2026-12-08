@@ -12,8 +12,7 @@ verificarUsuario($_SESSION['user']);
 
 require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . '/../user-functions.php';
-require_once __DIR__ . '/../calcularXp.php';
-require_once __DIR__ . '/../../conquistas/servico.php';
+require_once __DIR__ . '/../../gamificacao/eventos.php';
 
 $email = $_SESSION['user'];
 
@@ -100,21 +99,9 @@ try {
             $xpGanhoTotal = (int)$stmtXp->fetchColumn();
 
             if ($xpGanhoTotal > 0) {
-                // Adiciona os pontos
-                $stmtUpdatePoints = $pdo->prepare("UPDATE userpoints SET userpoints = userpoints + :xp WHERE emailPoints = :email");
-                $stmtUpdatePoints->execute(['xp' => $xpGanhoTotal, 'email' => $email]);
-
-                // Verifica nivel
-                $pontosAtuais = getUserPoints($pdo, $email);
-                $nivelAtual = getUserLevel($pdo, $email);
-                $nivelCalculado = calcularNivelPorXP($pontosAtuais);
-
-                if ($nivelCalculado > $nivelAtual) {
-                    $stmtLevelUp = $pdo->prepare("UPDATE userlevel SET userlevel = :novo_nivel WHERE emailLevel = :email");
-                    $stmtLevelUp->execute(['novo_nivel' => $nivelCalculado, 'email' => $email]);
-                    $upouDeNivel = true;
-                    $novoNivel = $nivelCalculado;
-                }
+                $xp = concederXp($pdo, $email, $xpGanhoTotal);
+                $upouDeNivel = $xp['upou_de_nivel'];
+                $novoNivel = $xp['novo_nivel'];
             }
         }
 
@@ -138,12 +125,24 @@ try {
     $pdo->commit();
 
     // Limpa a sessão do quiz
-    unset($_SESSION['quiz_atual']);
+    $perguntasServidas = count($_SESSION['quiz_atual']['servidas'] ?? $respostas);
+    $primeirasRespostas = $_SESSION['quiz_primeiras'][$id_artigo] ?? [];
+    unset($_SESSION['quiz_atual'], $_SESSION['quiz_primeiras'][$id_artigo]);
 
-    // Conquistas (depois do commit: uma falha aqui não desfaz o quiz). Métricas afetadas por um envio de quiz;
-    // XP inclui as camadas — várias camadas de uma vez são concedidas juntas.
-    $conquistasNovas = ServicoConquistas::verificarSemFalhar($pdo, $email,
-        ['quizzes_respondidos', 'perguntas_acertadas', 'quizzes_perfeitos', 'artigos_concluidos', 'xp_total']);
+    // Missões e conquistas (depois do commit: uma falha aqui não desfaz o quiz)
+    $gamificacao = registrarEventoGamificacao($pdo, $email, 'QUIZ_PROCESSADO', [
+        'id_artigo' => $id_artigo,
+        'respostas' => $respostas,
+        'servidas' => $perguntasServidas,
+        'primeiras' => $primeirasRespostas,
+        'aprovado' => $aprovado,
+        'acertos_antigos' => $acertosAntigos,
+        'total_artigo' => $totalArtigo,
+    ]);
+    if ($gamificacao['upou_de_nivel']) {
+        $upouDeNivel = true;
+        $novoNivel = $gamificacao['novo_nivel'];
+    }
 
     echo json_encode([
         'success' => true,
@@ -155,7 +154,8 @@ try {
         'xp_ganho' => $xpGanhoTotal,
         'upou_de_nivel' => $upouDeNivel,
         'novo_nivel' => $novoNivel,
-        'conquistas_novas' => $conquistasNovas
+        'missoes' => $gamificacao['missoes'],
+        'conquistas_novas' => $gamificacao['conquistas_novas']
     ]);
 
 } catch (Exception $e) {

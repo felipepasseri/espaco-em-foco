@@ -135,6 +135,11 @@ try {
     foreach ($perguntas as $p) {
         $servidas[(int) $p['id']] = $p['tipo'];
     }
+    // Recarregar a página não apaga a primeira resposta dada a cada pergunta: é ela que vale para as missões
+    // de acertos em sequência e de quiz sem erros.
+    foreach ($_SESSION['quiz_atual']['respostas'] ?? [] as $idRespondida => $dada) {
+        $_SESSION['quiz_primeiras'][(int) $_SESSION['quiz_atual']['id_artigo']][(int) $idRespondida] ??= (bool) $dada['is_correct'];
+    }
     $_SESSION['quiz_atual'] = [
         'id_artigo' => $id_artigo,
         'servidas' => $servidas,
